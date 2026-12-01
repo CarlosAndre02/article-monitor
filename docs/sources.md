@@ -28,6 +28,8 @@ Blocos prontos em `Common/` (namespace `ArticleMonitor.Sources.Common`):
 
 ## Passo a passo (exemplo: CNN Brasil)
 
+> **Sugestão:** antes de começar, vale ler os termos de uso do site, do feed ou da API. Para este projeto, costumam importar o armazenamento do texto, a análise automatizada (score e embeddings), o acesso automatizado e a exibição de título e trecho. Isso ajuda a escolher a fonte e não é um requisito para adicioná-la.
+
 1. Criar a pasta `src/ArticleMonitor.Sources/CnnBrasil`, com namespace `ArticleMonitor.Sources.CnnBrasil`.
 2. Implementar `CnnBrasilSourceModule : ISourceModule`. Se a fonte tiver RSS, usar o `RssDiscoverer`; senão, escrever um discoverer paginado que siga o contrato. Escrever um extrator específico só se o genérico não bastar.
 3. Criar a extensão `AddCnnBrasilSource()`, com `services.AddSingleton<ISourceModule, CnnBrasilSourceModule>()`, e chamá-la no `Program.cs` do Worker.
