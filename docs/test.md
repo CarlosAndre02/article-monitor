@@ -220,7 +220,7 @@ Herda os testes de contrato e adiciona o que é específico do G1.
 
 | Classe | O que protege |
 | --- | --- |
-| `G1DiscoveryTests` | Leitura dos três feeds, datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
+| `G1DiscoveryTests` | Leitura dos três feeds, páginas ao vivo deixadas de fora (e mantidas as matérias com "ao-vivo" só no nome do arquivo), datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
 | `G1ArticleExtractorTests` | Ordem de parágrafos, intertítulos, listas e citações, remoção de boilerplate, URL canônica e falha em layout desconhecido, que aciona o extrator genérico |
 | `G1SourceModuleTests` | Definição do módulo: chave, idioma, host e feeds |
 
@@ -266,6 +266,7 @@ Rode ao alterar um extrator, um discoverer ou o pipeline HTTP, e quando o alerta
 | --- | --- |
 | Links de "leia também" e chamadas promocionais no texto do artigo, que gerariam match falso com palavras-chave | `Leaves_out_boilerplate_related_links_and_page_chrome` |
 | Contador de descobertos incluindo itens listados depois da parada | `Stops_at_known_articles_without_fetching_them` |
+| Páginas ao vivo do G1 gravadas sem texto, porque não têm o corpo de matéria que o extrator procura | `Leaves_out_live_coverage_pages` |
 | Campos internos serializados no estado de descoberta | `Saves_only_the_http_validators_in_the_state` |
 | Remoção de todos os `?` iniciais da query, que daria identidades diferentes à mesma URL ao normalizar de novo | `Normalizing_twice_gives_the_same_url` e `Normalizes_the_url` |
 | Artigos conhecidos não consecutivos encerrando a descoberta antes da hora | `Known_articles_only_count_when_consecutive` |

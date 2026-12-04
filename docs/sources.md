@@ -14,7 +14,7 @@ Todo o resto é do núcleo e vale igual para todas as fontes:
 | Peça | Responsabilidade | Regras |
 | --- | --- | --- |
 | `SourceDefinition` | Chave, nome, idioma e hosts permitidos | A chave identifica a fonte no banco e não deve mudar. Links fora dos hosts são descartados. |
-| `IArticleDiscoverer` | Listar os artigos | Do mais novo para o mais antigo, considerando todas as listagens da fonte. Páginas buscadas sob demanda: quando o núcleo para de enumerar, nenhuma requisição a mais é feita. Falhas vão para `DiscoveryContext.ReportFailure`, sem exceção. Estado próprio (ETags, cursores) vai para `DiscoveryContext.SaveState`. Requisições só pelo `HttpClient` `CollectorHttp.ClientName`. |
+| `IArticleDiscoverer` | Listar os artigos | Só artigos: o que a fonte lista mas não é matéria (cobertura ao vivo, por exemplo) fica de fora. Do mais novo para o mais antigo, considerando todas as listagens da fonte. Páginas buscadas sob demanda: quando o núcleo para de enumerar, nenhuma requisição a mais é feita. Falhas vão para `DiscoveryContext.ReportFailure`, sem exceção. Estado próprio (ETags, cursores) vai para `DiscoveryContext.SaveState`. Requisições só pelo `HttpClient` `CollectorHttp.ClientName`. |
 | `IArticleContentExtractor` | Ler o texto da página | Função pura. Layout desconhecido devolve `ExtractionResult.Failed`, sem exceção. Parágrafos separados por linha em branco. O canonical da página é opcional. |
 
 O núcleo só persiste o estado da descoberta quando a execução termina. Uma execução interrompida nunca faz a fonte pular artigos.
@@ -22,7 +22,7 @@ O núcleo só persiste o estado da descoberta quando a execução termina. Uma e
 Um módulo usa só o próprio código e os blocos de `Common/`, nunca outro módulo. Como todas as fontes ficam no mesmo projeto, para o número de projetos não crescer com elas, quem garante isso é o `SourceIsolationTests`, e não o compilador.
 
 Blocos prontos em `Common/` (namespace `ArticleMonitor.Sources.Common`):
-- `RssDiscoverer`: RSS/Atom com GET condicional (ETag/If-Modified-Since). Um feed com falha não interrompe os outros.
+- `RssDiscoverer`: RSS/Atom com GET condicional (ETag/If-Modified-Since). Um feed com falha não interrompe os outros. Recebe um filtro opcional, com o qual o módulo deixa de fora os itens do feed que não são artigos.
 - `HtmlText`: normalização de texto e leitura do canonical.
 - `ReadabilityExtractor`: o fallback genérico. O núcleo o aplica sozinho quando o extrator do módulo não traz texto suficiente; o módulo não precisa chamá-lo.
 

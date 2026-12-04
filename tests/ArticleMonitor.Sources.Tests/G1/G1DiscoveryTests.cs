@@ -15,8 +15,17 @@ public class G1DiscoveryTests : ArticleDiscovererContractTests
     {
         var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
 
-        // 2 + 3 + 2 items; the technology article also listed by the economy feed is deduplicated by the core.
-        Assert.Equal(7, articles.Count);
+        // 3 + 3 + 2 articles; the technology article also listed by the economy feed is deduplicated by the core.
+        Assert.Equal(8, articles.Count);
+    }
+
+    [Fact]
+    public async Task Leaves_out_live_coverage_pages()
+    {
+        var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
+
+        Assert.DoesNotContain(articles, article => article.Url.Contains("/ao-vivo/", StringComparison.Ordinal));
+        Assert.Contains(articles, article => article.Url.EndsWith("show-ao-vivo.ghtml", StringComparison.Ordinal));
     }
 
     [Fact]

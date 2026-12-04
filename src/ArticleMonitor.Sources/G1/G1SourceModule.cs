@@ -21,7 +21,13 @@ public sealed class G1SourceModule(IHttpClientFactory httpClientFactory) : ISour
 
     public SourceDefinition Definition => SourceDefinition;
 
-    public IArticleDiscoverer Discoverer { get; } = new RssDiscoverer(httpClientFactory, Feeds);
+    public IArticleDiscoverer Discoverer { get; } = new RssDiscoverer(httpClientFactory, Feeds, IsArticle);
 
     public IArticleContentExtractor Extractor { get; } = new G1ArticleExtractor();
+
+    // Live coverage (/ao-vivo/) is a stream of short posts, without an article body, that keeps growing after it is
+    // collected; the story it covers is also published as regular articles.
+    private static bool IsArticle(DiscoveredArticle item) =>
+        !Uri.TryCreate(item.Url, UriKind.Absolute, out var url)
+        || !url.AbsolutePath.Contains("/ao-vivo/", StringComparison.OrdinalIgnoreCase);
 }

@@ -35,7 +35,7 @@ Critérios de aceite:
 
 ### R2. Fontes
 
-- G1, nas editorias de política, economia e tecnologia.
+- G1, nas editorias de política, economia e tecnologia. As páginas de cobertura ao vivo (`/ao-vivo/`) ficam de fora: são uma sequência de posts curtos que continua crescendo depois da coleta, e o assunto também sai em matérias comuns.
 - Fontes em outros idiomas, como o NYT em inglês. Fontes com paywall entram pela API oficial, com conteúdo parcial.
 - Artigo com conteúdo parcial é um caso normal: ele continua consultável pelo título e pelo lead.
 - Adicionar uma fonte não exige mudar as que já existem ([sources.md](sources.md)).
