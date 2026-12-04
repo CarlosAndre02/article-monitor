@@ -1,5 +1,6 @@
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Extraction;
+using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Collection;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,8 @@ namespace ArticleMonitor.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    /// <summary>Use cases of the scheduled collection. Needs the <c>Collector</c> configuration.</summary>
+    public static IServiceCollection AddCollection(this IServiceCollection services)
     {
         services.AddOptions<CollectionOptions>()
             .BindConfiguration(CollectionOptions.SectionName)
@@ -35,6 +37,13 @@ public static class DependencyInjection
         services.AddScoped<ArticleIngestor>();
         services.AddScoped<ArticleContentReader>();
 
+        return services;
+    }
+
+    public static IServiceCollection AddKeywords(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<KeywordRegistry>();
         return services;
     }
 

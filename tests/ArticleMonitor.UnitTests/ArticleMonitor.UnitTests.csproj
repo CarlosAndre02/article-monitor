@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\ArticleMonitor.Application\ArticleMonitor.Application.csproj" />
     <ProjectReference Include="..\..\src\ArticleMonitor.Infrastructure\ArticleMonitor.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ArticleMonitor.Worker\ArticleMonitor.Worker.csproj" />
+    <ProjectReference Include="..\..\src\ArticleMonitor.Api\ArticleMonitor.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -17,11 +17,13 @@ dotnet tool restore     # dotnet-ef
 dotnet user-secrets set "ConnectionStrings:ArticleMonitor" \
   "Server=localhost,1433;Database=ArticleMonitor;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True" \
   --project src/ArticleMonitor.Worker
+# The API shares the Worker's user-secrets; its key is shared with the API clients (32+ characters).
+dotnet user-secrets set "Api:Key" "$(openssl rand -base64 32)" --project src/ArticleMonitor.Api
 
 dotnet ef database update --project src/ArticleMonitor.Infrastructure --startup-project src/ArticleMonitor.Worker
 ```
 
-Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable.
+Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, and the API key with `Api__Key`.
 
 ## How to test
 
@@ -37,7 +39,7 @@ dotnet test --project tests/ArticleMonitor.LiveTests -- --explicit only         
 | --- | --- | --- |
 | `ArticleMonitor.UnitTests` | Domain rules, URL properties, architecture rules, use cases with fakes of the contracts, robots.txt parsing, scheduler | Nothing |
 | `ArticleMonitor.Sources.Tests` | Each source module's discovery and extraction on synthetic fixtures, plus the contract tests every module inherits | Nothing |
-| `ArticleMonitor.IntegrationTests` | Repositories and full collection cycles on SQL Server 2025 | Docker |
+| `ArticleMonitor.IntegrationTests` | Repositories, full collection cycles and the API on SQL Server 2025 | Docker |
 | `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline. Explicit: `dotnet test` skips them | Internet |
 
 The integration tests start their own SQL Server container (Testcontainers) and create a fresh database per test; they never touch the Docker Compose database. The first run pulls the SQL Server image, which takes a few minutes.
@@ -45,6 +47,8 @@ The integration tests start their own SQL Server container (Testcontainers) and 
 Fixtures reproduce the structure of the real sites with made-up text, because article text is copyrighted ([docs/sources.md](docs/sources.md#fixtures)).
 
 ## How to run
+
+### Worker
 
 ```bash
 dotnet run --project src/ArticleMonitor.Worker
@@ -63,6 +67,27 @@ To check what was extracted, print the latest stored articles with their link an
 dotnet run --project src/ArticleMonitor.Worker -- articles 5    # N from 1 to 50, default 5
 ```
 
+### API
+
+```bash
+dotnet run --project src/ArticleMonitor.Api    # http://localhost:5080
+```
+
+Every request carries the key in the `X-Api-Key` header. Routes, rules and responses are in [docs/features/palavras-chave.md](docs/features/palavras-chave.md). In Development, the OpenAPI specification is at http://localhost:5080/openapi/v1.json, and http://localhost:5080/scalar shows it and calls the API; both open without the key, which the page asks for before a call.
+
+```bash
+KEY=$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api:Key = //p')
+curl -s -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"text":"Inflação","description":"Preços ao consumidor"}' http://localhost:5080/keywords
+curl -s -H "X-Api-Key: $KEY" 'http://localhost:5080/keywords?limit=25'
+curl -s -X DELETE -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1
+# Body over 16 KB: 413. The in-memory tests cannot check it, because the limit is Kestrel's.
+python3 -c "print('{\"text\":\"x\",\"description\":\"' + 'a'*20000 + '\"}')" | curl -s -o /dev/null -w '%{http_code}\n' \
+  -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' --data-binary @- http://localhost:5080/keywords
+```
+
+### Logs
+
 In Development the logs also go to Seq, at http://localhost:5341. Every log of a run carries its `RunId`, the `Id` in `CollectionRuns` ([docs/observability.md](docs/observability.md)).
 
 ## How to deploy
@@ -73,22 +98,24 @@ Clean Architecture: inner layers define contracts, outer layers implement them.
 
 ```
 src/
-  ArticleMonitor.Domain/           Entities and pure rules: Source, Article, CanonicalUrl, CollectionRun, CollectionSchedule
+  ArticleMonitor.Domain/           Entities and pure rules: Source, Article, CanonicalUrl, CollectionRun, CollectionSchedule,
+                                   Keyword
   ArticleMonitor.Application/      Use cases, discovery stop policy and contracts (ISourceModule, IArticleDiscoverer,
                                    IArticleContentExtractor, IPageFetcher, repositories)
-  ArticleMonitor.Infrastructure/   EF Core + SQL Server persistence and the shared HTTP pipeline
-                                   (resilience, per-host rate limit, robots.txt, response size limit)
+  ArticleMonitor.Infrastructure/   EF Core + SQL Server persistence, the shared HTTP pipeline
+                                   (resilience, per-host rate limit, robots.txt, response size limit) and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
     Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
     G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
   ArticleMonitor.Worker/           Composition root and the scheduled collection service
+  ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, API key authentication
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts
   ArticleMonitor.Sources.Tests/    Contract tests every source module inherits (Contracts/), plus one folder per module
-  ArticleMonitor.IntegrationTests/ Full collection cycle against SQL Server (Testcontainers)
+  ArticleMonitor.IntegrationTests/ Full collection cycle and the API against SQL Server (Testcontainers)
 ```
 
-Dependency rule: `Domain ← Application ← Infrastructure, Sources ← Worker`. The Application layer never references I/O or site-specific code.
+Dependency rule: `Domain ← Application ← Infrastructure, Sources ← Worker` and `Infrastructure ← Api`. The Application layer never references I/O or site-specific code, and the API never references the source modules.
 
 ### Adding a news source
 

@@ -1,15 +1,18 @@
 using ArticleMonitor.Application;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Infrastructure.Observability;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
 using ArticleMonitor.Worker;
 
+const string ServiceName = "article-monitor-worker";
+
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.AddTelemetry();
+builder.AddTelemetry(ServiceName);
 
 builder.Services
-    .AddApplication()
+    .AddCollection()
     .AddInfrastructure(builder.Configuration)
     .AddSourcesCommon()
     .AddG1Source();

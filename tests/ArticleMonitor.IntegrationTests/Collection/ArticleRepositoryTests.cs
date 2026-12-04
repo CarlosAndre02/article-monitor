@@ -4,7 +4,7 @@ using ArticleMonitor.Domain.Sources;
 using ArticleMonitor.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.IntegrationTests;
+namespace ArticleMonitor.IntegrationTests.Collection;
 
 public class ArticleRepositoryTests(SqlServerFixture sql)
 {

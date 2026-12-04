@@ -8,8 +8,8 @@ O modelo de domínio, compartilhado por todas as features. As regras de negócio
 
 Ela tem dois tipos de objeto:
 
-- **Entidades** (`Source`, `Article`, `CollectionRun`): têm identidade e ciclo de vida. As propriedades têm `private set` e só mudam por métodos que preservam as invariantes. Uma execução fechada não fecha de novo; a marca d'água nunca anda para trás.
-- **Value objects** (`SourceKey`, `CanonicalUrl`, `UrlHash`, `ArticleHeadline`): são imutáveis, comparados por valor e validados na criação. Não existe instância inválida.
+- **Entidades** (`Source`, `Article`, `CollectionRun`, `Keyword`): têm identidade e ciclo de vida. As propriedades têm `private set` e só mudam por métodos que preservam as invariantes. Uma execução fechada não fecha de novo; a marca d'água nunca anda para trás.
+- **Value objects** (`SourceKey`, `CanonicalUrl`, `UrlHash`, `ArticleHeadline`, `KeywordText`, `KeywordDescription`): são imutáveis, comparados por valor e validados na criação. Não existe instância inválida.
 
 | Objeto | Invariante |
 | --- | --- |
@@ -21,10 +21,13 @@ Ela tem dois tipos de objeto:
 | `Source` | A marca d'água só avança |
 | `CollectionRun` | Contadores só mudam por `Record*`; fecha uma única vez (`Finish`, `Abort` ou `Interrupt`) |
 | `CollectionSchedule` | Pelo menos um horário; horários interpretados no fuso configurado; horários inexistentes por horário de verão são pulados |
+| `KeywordText` | Sem caracteres invisíveis, espaços simples, acentos compostos (NFC); de 1 a 100 caracteres, com pelo menos uma letra ou dígito; a `ComparisonKey` é o texto sem acentos e em minúsculas (ver [Identidade da palavra](features/palavras-chave.md#identidade-da-palavra)) |
+| `KeywordDescription` | Mesma limpeza do `KeywordText`; até 500 caracteres; vazia equivale a não ter descrição |
+| `Keyword` | Criada só por `Keyword.Register`, já `Pending` |
 
 As duas formas de criação têm papéis diferentes:
 
-- **`TryCreate`** devolve `false` para entrada inválida vinda de fora (feed, página), que é uma situação esperada.
+- **`TryCreate`** devolve `false` para entrada inválida vinda de fora (feed, página, requisição), que é uma situação esperada.
 - **`From`, `Start` e os construtores** lançam exceção, porque receber valor inválido ali é bug de quem chama.
 
 Os construtores privados sem parâmetros marcados "Used by EF Core" existem só para o EF materializar as entidades. O mapeamento para tabelas fica na Infrastructure (`Persistence/Configurations`), e o Domain não sabe que é persistido.

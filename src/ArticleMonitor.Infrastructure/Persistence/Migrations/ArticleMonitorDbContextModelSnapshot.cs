@@ -151,6 +151,45 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.ToTable("CollectionRuns", (string)null);
                 });
 
+            modelBuilder.Entity("ArticleMonitor.Domain.Keywords.Keyword", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ComparisonKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComparisonKey")
+                        .IsUnique();
+
+                    b.ToTable("Keywords", (string)null);
+                });
+
             modelBuilder.Entity("ArticleMonitor.Domain.Sources.Source", b =>
                 {
                     b.Property<int>("Id")

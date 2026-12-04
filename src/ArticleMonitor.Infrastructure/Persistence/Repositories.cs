@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
+using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Sources;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -28,9 +29,6 @@ internal sealed class CollectionRunRepository(ArticleMonitorDbContext db) : ICol
 
 internal sealed class ArticleRepository(ArticleMonitorDbContext db) : IArticleRepository
 {
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-
     public async Task<IReadOnlySet<UrlHash>> FindExistingAsync(
         IReadOnlyCollection<UrlHash> hashes, CancellationToken cancellationToken)
     {
@@ -52,14 +50,47 @@ internal sealed class ArticleRepository(ArticleMonitorDbContext db) : IArticleRe
             await db.SaveChangesAsync(cancellationToken);
             return AddArticleResult.Added;
         }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueViolation(exception))
         {
             // Other pending changes (e.g. run counters) stay tracked and are saved on the next call.
             db.Entry(article).State = EntityState.Detached;
             return AddArticleResult.Duplicate;
         }
     }
+}
 
-    private static bool IsUniqueViolation(DbUpdateException exception) =>
+internal sealed class KeywordRepository(ArticleMonitorDbContext db) : IKeywordRepository
+{
+    public async Task<AddKeywordResult> TryAddAsync(Keyword keyword, CancellationToken cancellationToken)
+    {
+        // Checked first because a unique violation is logged by EF Core as an error; the catch covers the race.
+        var exists = await db.Keywords.AnyAsync(
+            existing => existing.ComparisonKey == keyword.ComparisonKey, cancellationToken);
+        if (exists) return AddKeywordResult.Duplicate;
+
+        db.Keywords.Add(keyword);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return AddKeywordResult.Added;
+        }
+        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueViolation(exception))
+        {
+            db.Entry(keyword).State = EntityState.Detached;
+            return AddKeywordResult.Duplicate;
+        }
+    }
+
+    // The derived rows go with it through ON DELETE CASCADE (see KeywordConfiguration).
+    public async Task<bool> RemoveAsync(int id, CancellationToken cancellationToken) =>
+        await db.Keywords.Where(keyword => keyword.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+}
+
+internal static class SqlServerErrors
+{
+    private const int UniqueIndexViolation = 2601;
+    private const int UniqueConstraintViolation = 2627;
+
+    public static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
 }

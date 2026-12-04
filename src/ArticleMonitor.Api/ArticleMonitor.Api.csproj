@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Same as the Worker: in development, the connection string is set once for both. -->
+    <UserSecretsId>ca8fc6ed-41ef-406c-aa5d-a069f6ee611c</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArticleMonitor.Application\ArticleMonitor.Application.csproj" />
+    <ProjectReference Include="..\ArticleMonitor.Infrastructure\ArticleMonitor.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+</Project>

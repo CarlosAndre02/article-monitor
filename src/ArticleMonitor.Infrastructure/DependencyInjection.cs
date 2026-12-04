@@ -1,6 +1,7 @@
 using System.Net;
 using ArticleMonitor.Application.Articles;
 using ArticleMonitor.Application.Http;
+using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Infrastructure.Http;
@@ -19,7 +20,14 @@ public static class DependencyInjection
 {
     public const string ConnectionStringName = "ArticleMonitor";
 
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Persistence plus the HTTP pipeline the collector reads the sources through.</summary>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfiguration configuration) =>
+        services
+            .AddPersistence(configuration)
+            .AddCollectorHttp();
+
+    public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
@@ -28,13 +36,6 @@ public static class DependencyInjection
                 $"Connection string '{ConnectionStringName}' is missing. Set it with user-secrets "
                 + $"or the ConnectionStrings__{ConnectionStringName} environment variable.");
 
-        return services
-            .AddPersistence(connectionString)
-            .AddCollectorHttp();
-    }
-
-    private static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
-    {
         services.AddDbContext<ArticleMonitorDbContext>(options =>
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
@@ -43,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<IArticleRepository, ArticleRepository>();
         services.AddScoped<ICollectionRunRepository, CollectionRunRepository>();
         services.AddScoped<IArticleQueries, ArticleQueries>();
+        services.AddScoped<IKeywordRepository, KeywordRepository>();
+        services.AddScoped<IKeywordQueries, KeywordQueries>();
         return services;
     }
 

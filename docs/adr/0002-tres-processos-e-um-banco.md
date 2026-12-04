@@ -1,6 +1,6 @@
 # 0002. Worker, API e bot como processos separados, com o banco entre worker e API
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-11-08
 
 ## Contexto

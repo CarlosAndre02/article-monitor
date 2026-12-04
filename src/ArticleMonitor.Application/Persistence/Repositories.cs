@@ -1,5 +1,6 @@
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
+using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Sources;
 
 namespace ArticleMonitor.Application.Persistence;
@@ -33,6 +34,25 @@ public interface IArticleRepository
     /// Stores the article right away; the unique URL hash turns a concurrent duplicate into a result.
     /// </summary>
     Task<AddArticleResult> TryAddAsync(Article article, CancellationToken cancellationToken);
+}
+
+public enum AddKeywordResult
+{
+    Added,
+    Duplicate,
+}
+
+public interface IKeywordRepository
+{
+    /// <summary>
+    /// Stores the keyword right away; the unique comparison key turns a concurrent duplicate into a result.
+    /// </summary>
+    Task<AddKeywordResult> TryAddAsync(Keyword keyword, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the keyword and, through the database, everything derived from it. False when it does not exist.
+    /// </summary>
+    Task<bool> RemoveAsync(int id, CancellationToken cancellationToken);
 }
 
 public interface ICollectionRunRepository

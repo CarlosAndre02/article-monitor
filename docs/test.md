@@ -183,9 +183,11 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | --- | --- |
 | `CanonicalUrlTests` | Normalização de URL, rejeição de URLs inválidas, mesmo hash para links do mesmo artigo e verificação do host da fonte |
 | `CanonicalUrlPropertyTests` | **Property-based** (CsCheck): para URLs geradas, normalizar é idempotente, e parâmetros de rastreamento, ordem da query, caixa do host, fragmento e espaços não mudam a identidade |
-| `DependencyRuleTests` | **Arquitetura**: cada camada só referencia as permitidas, o Domain só usa a biblioteca base, e a Application não usa rede, banco ou biblioteca de site. Novos projetos entram na verificação sem alterar o teste |
+| `DependencyRuleTests` | **Arquitetura**: cada camada só referencia as permitidas, o Domain só usa a biblioteca base, a Application não usa rede, banco ou biblioteca de site, e a API não referencia os módulos de fonte. Novos projetos entram na verificação sem alterar o teste |
 | `SourceIsolationTests` | **Arquitetura** (ArchUnitNET): os módulos de fonte dividem um projeto, então o compilador não os separa. Lendo as dependências do código compilado, inclusive dentro dos métodos, garante que um módulo só usa a si mesmo e o `Common`, e que o `Common` não usa nenhum módulo |
 | `SourceTests` | A marca d'água só avança, uma execução com falha não altera a fonte, e chaves são normalizadas e validadas |
+| `KeywordTextTests` | Limpeza do texto digitado (invisíveis, espaços, acentos compostos), limites de tamanho, mesma identidade sem caixa e acento, e, **property-based**, que normalizar duas vezes dá a mesma palavra |
+| `KeywordTests` | Palavra nasce `Pending`; descrição em branco equivale a nenhuma, é limpa e tem limite |
 | `CollectionRunTests` | Ciclo de vida da execução: status final, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes e limite do alerta de conteúdo degradado |
 | `CollectionScheduleTests` | Próximo e último horário, fuso configurado, virada de dia, execução iniciada exatamente no horário, e vários horários perdidos resultando em uma só coleta |
 | `DiscoveryStopPolicyTests` | Limite de data, sequência de conhecidos (só os cobertos por execuções concluídas), teto de itens, artigos sem data e detecção de possível lacuna |
@@ -224,12 +226,21 @@ Herda os testes de contrato e adiciona o que é específico do G1.
 
 ### `ArticleMonitor.IntegrationTests`
 
-Usa a composição real da aplicação no SQL Server 2025. Só a fonte, as páginas e o relógio são falsos.
+Usa a composição real da aplicação no SQL Server 2025. Um único container serve a suíte inteira (`SqlServerFixture`), e cada teste cria o seu banco.
+
+Há uma pasta por composição testada, cada uma com o host que a sobe:
+
+- **`Collection/`**: a composição do worker (`TestApplication`). Só a fonte, as páginas e o relógio são falsos (`Fakes.cs`).
+- **`Api/`**: o `Program.cs` real da API, em memória (`TestApi`).
 
 | Classe | O que protege |
 | --- | --- |
 | `ArticleRepositoryTests` | Busca de artigos existentes por hash, inserções concorrentes do mesmo artigo, texto íntegro após a compressão Brotli e listagem dos últimos artigos gravados |
 | `CollectionCycleTests` | Registro único dos módulos, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
+| `KeywordApiTests` | A API real em memória (`WebApplicationFactory`): cadastro pendente com `Location`, `409` para a mesma palavra sem caixa e acento (inclusive em cadastros concorrentes), `400` com o campo inválido, paginação até a última página, remoção e novo cadastro, e `401` sem a chave certa |
+| `OpenApiTests` | Especificação OpenAPI e página do Scalar servidas sem a chave em `Development`, com as rotas e o header da chave, e ausentes nos demais ambientes |
+
+O `KeywordApiTests` roda sobre o `TestServer`, que não aplica os limites do Kestrel. O `413` de corpo grande é conferido manualmente, com a API rodando ([README](../README.md#how-to-run)).
 
 ### `ArticleMonitor.LiveTests`
 

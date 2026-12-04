@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
+using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Sources;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,8 @@ public sealed class ArticleMonitorDbContext(DbContextOptions<ArticleMonitorDbCon
     public DbSet<Article> Articles => Set<Article>();
 
     public DbSet<CollectionRun> CollectionRuns => Set<CollectionRun>();
+
+    public DbSet<Keyword> Keywords => Set<Keyword>();
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) =>
         await SaveChangesAsync(cancellationToken);

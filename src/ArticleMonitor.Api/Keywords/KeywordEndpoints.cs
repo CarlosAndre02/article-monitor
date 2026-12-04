@@ -1,0 +1,89 @@
+using ArticleMonitor.Api.Keywords.Contracts;
+using ArticleMonitor.Application.Keywords;
+using ArticleMonitor.Domain.Keywords;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace ArticleMonitor.Api.Keywords;
+
+/// <summary>Turns the requests into domain values and the use-case results into HTTP. No rule lives here.</summary>
+internal static class KeywordEndpoints
+{
+    public const string Route = "/keywords";
+    public const int DefaultPageSize = 25;
+    public const int MaxPageSize = 100;
+
+    private static readonly string TextRule =
+        $"Use up to {KeywordText.MaxLength} characters, with at least one letter or digit.";
+
+    private static readonly string DescriptionRule = $"Use up to {KeywordDescription.MaxLength} characters.";
+
+    private static readonly string PageSizeRule = $"Use 1 to {MaxPageSize}.";
+
+    public static IEndpointRouteBuilder MapKeywordEndpoints(this IEndpointRouteBuilder routes)
+    {
+        // TypedResults describe each response in the OpenAPI specification; the ones below come from elsewhere.
+        var keywords = routes.MapGroup(Route)
+            .WithTags("Keywords")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        keywords.MapPost("/", HandleRegisterAsync)
+            .WithSummary("Registers a keyword, pending until its term cloud is generated.")
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+        keywords.MapGet("/", HandleListAsync)
+            .WithSummary("Lists the keywords in registration order, one page at a time.");
+        keywords.MapGet("/{id:int}", HandleFindAsync)
+            .WithSummary("Finds a keyword.");
+        keywords.MapDelete("/{id:int}", HandleRemoveAsync)
+            .WithSummary("Removes a keyword and everything generated from it.");
+
+        return routes;
+    }
+
+    private static async Task<Results<Created<KeywordResponse>, ValidationProblem, ProblemHttpResult>>
+        HandleRegisterAsync(
+            RegisterKeywordRequest request, KeywordRegistry registry, CancellationToken cancellationToken)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (!KeywordText.TryCreate(request.Text, out var text)) errors["text"] = [TextRule];
+        if (!KeywordDescription.TryCreate(request.Description, out var description))
+            errors["description"] = [DescriptionRule];
+
+        if (text is null || errors.Count > 0) return TypedResults.ValidationProblem(errors);
+
+        var keyword = await registry.RegisterAsync(text, description, cancellationToken);
+        if (keyword is null)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Keyword already registered.",
+                detail: $"'{text.Value}' matches a registered keyword, ignoring case and accents.");
+        }
+
+        return TypedResults.Created($"{Route}/{keyword.Id}", ToResponse(keyword));
+    }
+
+    private static async Task<Results<Ok<KeywordPageResponse>, ValidationProblem>> HandleListAsync(
+        int? after, int? limit, IKeywordQueries queries, CancellationToken cancellationToken)
+    {
+        var pageSize = limit ?? DefaultPageSize;
+        if (pageSize is < 1 or > MaxPageSize)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["limit"] = [PageSizeRule] });
+
+        var page = await queries.ListAsync(after, pageSize, cancellationToken);
+        return TypedResults.Ok(new KeywordPageResponse([.. page.Items.Select(ToResponse)], page.NextAfterId));
+    }
+
+    private static async Task<Results<Ok<KeywordResponse>, NotFound>> HandleFindAsync(
+        int id, IKeywordQueries queries, CancellationToken cancellationToken) =>
+        await queries.FindAsync(id, cancellationToken) is { } keyword
+            ? TypedResults.Ok(ToResponse(keyword))
+            : TypedResults.NotFound();
+
+    private static async Task<Results<NoContent, NotFound>> HandleRemoveAsync(
+        int id, KeywordRegistry registry, CancellationToken cancellationToken) =>
+        await registry.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+
+    private static KeywordResponse ToResponse(KeywordSummary keyword) =>
+        new(keyword.Id, keyword.Text, keyword.Description, keyword.Status.ToString(), keyword.RegisteredAt);
+}

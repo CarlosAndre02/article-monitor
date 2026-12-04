@@ -4,7 +4,7 @@ namespace ArticleMonitor.UnitTests.Architecture;
 
 /// <summary>
 /// Checks the references compiled into each assembly. Projects are discovered from the build output, so a new
-/// project is covered as soon as the Worker references it.
+/// project is covered as soon as a host (Worker or API) references it.
 /// </summary>
 public class DependencyRuleTests
 {
@@ -14,6 +14,7 @@ public class DependencyRuleTests
     private const string InfrastructureProject = "ArticleMonitor.Infrastructure";
     private const string SourcesProject = "ArticleMonitor.Sources";
     private const string WorkerProject = "ArticleMonitor.Worker";
+    private const string ApiProject = "ArticleMonitor.Api";
     private const string TestsProject = "ArticleMonitor.UnitTests";
 
     private static readonly string[] ApplicationLibraries =
@@ -27,8 +28,9 @@ public class DependencyRuleTests
         "Microsoft.Extensions.Options.DataAnnotations",
     ];
 
-    public static TheoryData<string> LayersBelowTheWorker =>
-        new(ProjectNames().Where(project => project != WorkerProject));
+    private static readonly string[] Hosts = [WorkerProject, ApiProject];
+
+    public static TheoryData<string> LayersBelowTheHosts => new(ProjectNames().Except(Hosts));
 
     [Fact]
     public void Every_layer_is_checked()
@@ -36,18 +38,25 @@ public class DependencyRuleTests
         var projects = ProjectNames();
 
         Assert.Superset(
-            new HashSet<string> { DomainProject, ApplicationProject, InfrastructureProject, SourcesProject },
+            new HashSet<string>
+            {
+                DomainProject, ApplicationProject, InfrastructureProject, SourcesProject, ApiProject,
+            },
             projects.ToHashSet());
     }
 
     [Theory]
-    [MemberData(nameof(LayersBelowTheWorker))]
+    [MemberData(nameof(LayersBelowTheHosts))]
     public void Layers_only_reference_the_ones_they_may_depend_on(string project)
     {
         var references = ReferencesOf(project).Where(reference => reference.StartsWith(ProjectPrefix, Ordinal));
 
         Assert.Empty(references.Except(AllowedProjects(project)));
     }
+
+    [Fact]
+    public void Api_does_not_reach_the_news_sources() =>
+        Assert.DoesNotContain(SourcesProject, ReferencesOf(ApiProject));
 
     [Fact]
     public void Domain_depends_only_on_the_base_class_library() =>

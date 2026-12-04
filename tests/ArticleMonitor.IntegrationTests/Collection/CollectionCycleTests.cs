@@ -4,7 +4,7 @@ using ArticleMonitor.Domain.Collection;
 using ArticleMonitor.Domain.Sources;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.IntegrationTests;
+namespace ArticleMonitor.IntegrationTests.Collection;
 
 public class CollectionCycleTests(SqlServerFixture sql)
 {

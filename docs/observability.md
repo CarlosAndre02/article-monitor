@@ -1,6 +1,6 @@
 # Observabilidade
 
-Como saber o que o worker fez e por que algo deu errado. Atende o [R9](requirements.md#r9-operação).
+Como saber o que o worker e a API fizeram e por que algo deu errado. Atende o [R9](requirements.md#r9-operação).
 
 A tabela `CollectionRuns` é o registro de cada execução: status, motivo de parada, possível lacuna, contadores e o resumo dos erros. Os logs completam esse registro com o detalhe de cada artigo, página e requisição.
 
@@ -16,13 +16,14 @@ O escopo acompanha o fluxo assíncrono, então as fontes coletadas em paralelo n
 
 ### Destino
 
-[Telemetry.cs](../src/ArticleMonitor.Worker/Telemetry.cs):
+[Telemetry.cs](../src/ArticleMonitor.Infrastructure/Observability/Telemetry.cs), usado pelo worker e pela API:
 
 - **Console**: sempre.
 - **Coletor OTLP**: quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado. Os logs vão com os campos estruturados e os do escopo. As demais configurações seguem as variáveis padrão do OpenTelemetry, como `OTEL_EXPORTER_OTLP_PROTOCOL`.
-- Sem o endpoint, o worker roda igual, só com o console.
+- Sem o endpoint, o processo roda igual, só com o console.
+- Cada processo se identifica no `service.name`: `article-monitor-worker` ou `article-monitor-api`.
 
-Em `Development`, o [appsettings.Development.json](../src/ArticleMonitor.Worker/appsettings.Development.json) aponta para o Seq do `compose.yaml`. Fora dele, o endpoint vem de variável de ambiente. O OTLP é um padrão, então trocar o Seq por outro coletor muda só a configuração.
+Em `Development`, o `appsettings.Development.json` de cada processo aponta para o Seq do `compose.yaml`. Fora dele, o endpoint vem de variável de ambiente. O OTLP é um padrão, então trocar o Seq por outro coletor muda só a configuração.
 
 Se o coletor estiver fora do ar, os logs que iriam para ele se perdem, sem afetar a coleta.
 
@@ -39,6 +40,8 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | Pergunta | Consulta |
 | --- | --- |
 | O que aconteceu na execução 42? | `RunId = 42` |
+| Só a API | `@Resource.service.name = 'article-monitor-api'` |
+| Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |
 | Páginas de um host | `PageUrl like 'https://g1.globo.com/%'` |

@@ -1,6 +1,6 @@
 # 0007. Nuvem de termos gerada pelo worker
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-11-08
 
 ## Contexto

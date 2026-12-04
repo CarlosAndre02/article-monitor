@@ -1,0 +1,41 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace ArticleMonitor.Domain.Keywords;
+
+/// <summary>
+/// A keyword as typed by its owner, plus the key that makes "Inflação" and "inflacao" the same keyword.
+/// </summary>
+public sealed record KeywordText
+{
+    public const int MaxLength = 100;
+
+    private KeywordText(string value, string comparisonKey)
+    {
+        Value = value;
+        ComparisonKey = comparisonKey;
+    }
+
+    /// <summary>The text shown back, with its original case and accents.</summary>
+    public string Value { get; }
+
+    /// <summary>Identity of the keyword: no accents, lower case.</summary>
+    public string ComparisonKey { get; }
+
+    /// <summary>False when, once sanitized, the text is too long or has no letter or digit.</summary>
+    public static bool TryCreate(string? raw, [NotNullWhen(true)] out KeywordText? text)
+    {
+        text = null;
+        if (raw is null) return false;
+
+        var value = Text.SanitizeTyped(raw);
+        if (value.Length > MaxLength || !value.Any(char.IsLetterOrDigit)) return false;
+
+        var comparisonKey = Text.FoldForComparison(value);
+        if (comparisonKey.Length > MaxLength) return false;
+
+        text = new KeywordText(value, comparisonKey);
+        return true;
+    }
+
+    public override string ToString() => Value;
+}

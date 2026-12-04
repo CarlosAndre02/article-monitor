@@ -48,6 +48,9 @@ O mesmo artigo é gravado uma vez, mesmo quando aparece em mais de um feed ou co
 
 Critérios de aceite:
 - Ao cadastrar uma palavra, o sistema gera a nuvem de termos dela: sinônimos, termos relacionados e termos negativos, cada um com um peso.
+- A palavra pode ter uma descrição do tema, opcional, que dá contexto à nuvem e ao heat.
+- Duas palavras iguais sem acentos e sem diferença de caixa ("Inflação" e "inflacao") são a mesma palavra, e a segunda é recusada.
+- Remover uma palavra remove tudo o que foi gerado a partir dela: nuvem, heat e feedback.
 - A nuvem pode ser vista e editada pelo Discord.
 - A ambiguidade de siglas ("IA" e o verbo "ia") se resolve com termos negativos, cadastrados por quem cadastra a palavra.
 - Palavras, termos e pesos vindos do Discord são normalizados e validados antes de serem gravados.
@@ -68,6 +71,7 @@ Critérios de aceite:
 | --- | --- |
 | `/palavra add` | Cadastra uma palavra-chave e gera sua nuvem |
 | `/palavra listar` | Lista as palavras cadastradas |
+| `/palavra remover` | Remove uma palavra, com sua nuvem, heat e feedback |
 | `/palavra nuvem` | Mostra e edita os termos e pesos da nuvem |
 | `/buscar <palavra> min:<heat>` | Lista os artigos acima do limiar |
 
@@ -95,6 +99,7 @@ O banco ocupa no máximo 1 GB. A retenção é por tempo, e não pelos "N últim
 | Demais, após a janela | Só metadados | Enquanto a deduplicação precisar deles |
 
 - Após a janela, o match retroativo de uma palavra nova só alcança o título.
+- Um artigo que era relevante só por uma palavra removida volta à regra dos demais.
 - O limiar de relevância da retenção vem de configuração.
 - Os metadados não podem ficar para sempre: crescem ~180 MB por ano e acabariam estourando a meta. A deduplicação só precisa do hash enquanto o artigo pode reaparecer num feed.
 - A estimativa de tamanho por artigo está em [analyses/stack-dotnet.md](adr/analyses/stack-dotnet.md#armazenamento).

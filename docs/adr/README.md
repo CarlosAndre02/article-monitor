@@ -36,10 +36,10 @@ Quando a decisão muda a estrutura do sistema, é cara de reverter e tinha uma a
 | ADR | Decisão | Status |
 | --- | --- | --- |
 | [0001](0001-stack-dotnet-sql-server.md) | .NET 10 com SQL Server 2025 Express | Aceito |
-| [0002](0002-tres-processos-e-um-banco.md) | Worker, API e bot como processos separados, com o banco entre worker e API | Proposto |
+| [0002](0002-tres-processos-e-um-banco.md) | Worker, API e bot como processos separados, com o banco entre worker e API | Aceito |
 | [0003](0003-agenda-global-com-recuperacao.md) | Agenda global em horários fixos, com recuperação ao iniciar | Aceito |
 | [0004](0004-fontes-como-modulos-em-um-projeto.md) | Fontes como módulos atrás de contratos, num único projeto | Aceito |
 | [0005](0005-regra-de-parada-comum.md) | Regra de parada da descoberta comum a todas as fontes | Aceito |
 | [0006](0006-matching-na-aplicacao.md) | Matching na aplicação, sem full-text search do banco | Aceito |
-| [0007](0007-nuvem-de-termos-no-worker.md) | Nuvem de termos gerada pelo worker | Proposto |
+| [0007](0007-nuvem-de-termos-no-worker.md) | Nuvem de termos gerada pelo worker | Aceito |
 | [0008](0008-composicao-do-heat.md) | Heat composto por score lexical e similaridade por embedding | Proposto |
