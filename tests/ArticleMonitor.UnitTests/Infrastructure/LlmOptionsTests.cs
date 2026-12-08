@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Infrastructure.Llm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,17 +41,41 @@ public class LlmOptionsTests
         Assert.Null(options.AnthropicApiKey);
     }
 
+    [Fact]
+    public void No_model_does_not_start()
+    {
+        using var services = Services(("Llm:Provider", "Ollama"));
+
+        Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IOptions<LlmOptions>>().Value);
+    }
+
+    [Theory]
+    [InlineData("Ollama")]
+    [InlineData("Anthropic")]
+    public void Each_provider_backs_the_term_cloud_generator(string provider)
+    {
+        using var services = Services(
+            ("Llm:Provider", provider), ("Llm:Model", "some-model"), ("ANTHROPIC_API_KEY", Key));
+
+        Assert.IsType<TermCloudGenerator>(services.GetRequiredService<ITermCloudGenerator>());
+    }
+
     private static LlmOptions Options(params (string Key, string Value)[] settings)
     {
+        using var services = Services([.. settings, ("Llm:Model", "some-model")]);
+        return services.GetRequiredService<IOptions<LlmOptions>>().Value;
+    }
+
+    private static ServiceProvider Services(params (string Key, string Value)[] settings)
+    {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Key, (string?)setting.Value))
-                .Append(KeyValuePair.Create("Llm:Model", (string?)"some-model")))
+            .AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Key, (string?)setting.Value)))
             .Build();
 
-        using var services = new ServiceCollection()
+        return new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
+            .AddLogging()
             .AddLlm()
             .BuildServiceProvider();
-        return services.GetRequiredService<IOptions<LlmOptions>>().Value;
     }
 }

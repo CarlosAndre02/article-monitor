@@ -47,6 +47,18 @@ public class KeywordRepositoryTests(SqlServerFixture sql)
     }
 
     [Fact]
+    public async Task A_keyword_due_right_now_is_due_and_a_tie_goes_to_the_first_registered()
+    {
+        await using var app = await TestApplication.StartAsync(sql, Ct);
+        await AddAsync(app, "Selic", Now);
+        await AddAsync(app, "Inflação", Now);
+
+        var next = await app.WithDbAsync(db => new KeywordRepository(db).FindNextDueAsync(Now, Ct));
+
+        Assert.Equal("Selic", next?.Text);
+    }
+
+    [Fact]
     public async Task A_generated_cloud_is_stored_with_its_terms()
     {
         await using var app = await TestApplication.StartAsync(sql, Ct);

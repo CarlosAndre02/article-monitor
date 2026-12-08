@@ -173,6 +173,31 @@ public class KeywordTests
         Assert.False(KeywordDescription.TryCreate(new string('a', KeywordDescription.MaxLength + 1), out _));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public void A_cloud_needs_the_model_that_generated_it(string? model)
+    {
+        var keyword = NewKeyword();
+        Begin(keyword);
+
+        Assert.ThrowsAny<ArgumentException>(() => keyword.CompleteGeneration(Cloud(), model!, Now));
+        Assert.Equal(KeywordStatus.Pending, keyword.Status);
+    }
+
+    [Fact]
+    public void The_model_fits_its_column()
+    {
+        var keyword = NewKeyword();
+        Begin(keyword);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => keyword.CompleteGeneration(Cloud(), new string('m', Keyword.ModelMaxLength + 1), Now));
+        keyword.CompleteGeneration(Cloud(), new string('m', Keyword.ModelMaxLength), Now);
+        Assert.Equal(KeywordStatus.Ready, keyword.Status);
+    }
+
     private static Keyword NewKeyword() => Keyword.Register(KeywordText.From("Inflação"), description: null, Now);
 
     private static Keyword ReadyKeyword()

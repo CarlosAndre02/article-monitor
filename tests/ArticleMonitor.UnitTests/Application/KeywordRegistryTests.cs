@@ -55,6 +55,16 @@ public class KeywordRegistryTests
         Assert.Equal(GenerationRequestResult.NotFound, await CreateRegistry().RequestGenerationAsync(keyword.Id, Ct));
     }
 
+    [Fact]
+    public async Task A_keyword_generated_while_requested_is_already_ready()
+    {
+        var keyword = Failed(Register());
+        _keywords.OnSave = _ => SaveKeywordResult.Stale;
+
+        Assert.Equal(
+            GenerationRequestResult.AlreadyReady, await CreateRegistry().RequestGenerationAsync(keyword.Id, Ct));
+    }
+
     private Keyword Register() =>
         _keywords.Add(Keyword.Register(KeywordText.From("Inflação"), description: null, Now));
 

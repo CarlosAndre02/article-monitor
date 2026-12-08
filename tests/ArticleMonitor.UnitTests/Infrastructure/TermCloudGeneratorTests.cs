@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Infrastructure.Llm;
@@ -67,6 +68,15 @@ public class TermCloudGeneratorTests
     {
         var failure = await Assert.ThrowsAsync<TermCloudGenerationException>(
             () => Generate(new FakeChatClient((_, _) => Task.FromResult(Text(answer)))));
+
+        Assert.Equal(GenerationFailure.InvalidResponse, failure.Reason);
+    }
+
+    [Fact]
+    public async Task A_json_error_from_the_provider_client_is_an_invalid_answer()
+    {
+        var failure = await Assert.ThrowsAsync<TermCloudGenerationException>(
+            () => Generate(new FakeChatClient((_, _) => throw new JsonException("Bad token"))));
 
         Assert.Equal(GenerationFailure.InvalidResponse, failure.Reason);
     }

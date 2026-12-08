@@ -23,14 +23,20 @@ public class LlmProviderDefaultsTests
         Assert.Null(chat.Temperature);
     }
 
-    [Fact]
-    public void A_setting_of_the_call_wins()
+    [Theory]
+    [InlineData(LlmProvider.Ollama)]
+    [InlineData(LlmProvider.Anthropic)]
+    public void A_setting_of_the_call_wins(LlmProvider provider)
     {
-        var chat = new ChatOptions { Temperature = 0.7f };
+        var chat = new ChatOptions
+        {
+            Temperature = 0.7f,
+            Reasoning = new ReasoningOptions { Effort = ReasoningEffort.High },
+        };
 
-        LlmDependencyInjection.ApplyProviderDefaults(chat, LlmProvider.Ollama);
+        LlmDependencyInjection.ApplyProviderDefaults(chat, provider);
 
-        Assert.Equal(0.7f, chat.Temperature);
+        Assert.Equal((0.7f, ReasoningEffort.High), (chat.Temperature, chat.Reasoning.Effort));
     }
 
     private static ChatOptions Defaults(LlmProvider provider)

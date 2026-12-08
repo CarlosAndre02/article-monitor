@@ -149,6 +149,34 @@ public class TermCloudGenerationTests
         Assert.Contains(_logger.Entries, entry => entry.Message.Contains("discarded", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task A_keyword_removed_before_its_attempt_is_not_sent_to_the_LLM()
+    {
+        Register("Inflação");
+        var selic = Register("Selic");
+        _keywords.OnSave = keyword => keyword.Text == "Inflação" ? SaveKeywordResult.Stale : SaveKeywordResult.Saved;
+
+        Assert.Equal(2, await CreateUseCase().RunDueAsync(Ct));
+        Assert.Equal(["Selic"], _generator.Asked);
+        Assert.Equal(KeywordStatus.Ready, selic.Status);
+        Assert.Contains(_logger.Entries, entry => entry.Message.Contains("discarded", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Attempts_that_never_recorded_an_outcome_fail_the_keyword_without_calling_the_LLM()
+    {
+        // As after five crashes mid-generation: every attempt began, none recorded its outcome.
+        var keyword = Register("Inflação", registeredAt: Now.AddHours(-1));
+        for (var attempt = 0; attempt < Keyword.MaxGenerationAttempts; attempt++)
+            keyword.TryBeginAttempt(Now.AddHours(-1));
+        Register("Selic");
+
+        Assert.Equal(2, await CreateUseCase().RunDueAsync(Ct));
+
+        Assert.Equal(["Selic"], _generator.Asked);
+        Assert.Equal((KeywordStatus.Failed, GenerationFailure.Unexpected), (keyword.Status, keyword.FailureReason));
+    }
+
     private Keyword Register(string text, DateTimeOffset? registeredAt = null) =>
         _keywords.Add(Keyword.Register(KeywordText.From(text), description: null, registeredAt ?? Now));
 

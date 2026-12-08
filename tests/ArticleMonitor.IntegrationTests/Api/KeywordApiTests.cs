@@ -89,6 +89,29 @@ public class KeywordApiTests(SqlServerFixture sql)
         Assert.Equal(registered, listed);
     }
 
+    [Fact]
+    public async Task A_full_last_page_has_no_next_page()
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+        await RegisterAsync(api, "Selic");
+        await RegisterAsync(api, "Inflação");
+
+        var page = await ListAsync(api, "?limit=2");
+
+        Assert.Equal(2, page.Items.Count);
+        Assert.Null(page.NextAfter);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    public async Task A_page_size_at_its_bounds_is_accepted(int limit)
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, (await api.Client.GetAsync($"{Keywords}?limit={limit}", Ct)).StatusCode);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(101)]
