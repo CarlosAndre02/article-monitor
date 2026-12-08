@@ -23,5 +23,11 @@ public sealed record KeywordDescription
         return true;
     }
 
+    /// <summary>A description already accepted once, such as a stored one. Throws when it is not valid.</summary>
+    public static KeywordDescription? From(string? value) =>
+        TryCreate(value, out var description)
+            ? description
+            : throw new ArgumentException("Description over the limit.", nameof(value));
+
     public override string ToString() => Value;
 }

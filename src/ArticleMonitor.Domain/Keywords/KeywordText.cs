@@ -37,5 +37,11 @@ public sealed record KeywordText
         return true;
     }
 
+    /// <summary>A text already accepted once, such as a stored keyword. Throws when it is not valid.</summary>
+    public static KeywordText From(string value) =>
+        TryCreate(value, out var text)
+            ? text
+            : throw new ArgumentException($"Invalid keyword '{value}'.", nameof(value));
+
     public override string ToString() => Value;
 }

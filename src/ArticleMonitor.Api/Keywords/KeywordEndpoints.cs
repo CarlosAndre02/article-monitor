@@ -33,7 +33,10 @@ internal static class KeywordEndpoints
         keywords.MapGet("/", HandleListAsync)
             .WithSummary("Lists the keywords in registration order, one page at a time.");
         keywords.MapGet("/{id:int}", HandleFindAsync)
-            .WithSummary("Finds a keyword.");
+            .WithSummary("Finds a keyword, with its term cloud.");
+        keywords.MapPost("/{id:int}/generation", HandleRequestGenerationAsync)
+            .WithSummary("Generates a pending or failed keyword's term cloud right away, with a fresh set of attempts.")
+            .ProducesProblem(StatusCodes.Status409Conflict);
         keywords.MapDelete("/{id:int}", HandleRemoveAsync)
             .WithSummary("Removes a keyword and everything generated from it.");
 
@@ -74,11 +77,23 @@ internal static class KeywordEndpoints
         return TypedResults.Ok(new KeywordPageResponse([.. page.Items.Select(ToResponse)], page.NextAfterId));
     }
 
-    private static async Task<Results<Ok<KeywordResponse>, NotFound>> HandleFindAsync(
+    private static async Task<Results<Ok<KeywordDetailsResponse>, NotFound>> HandleFindAsync(
         int id, IKeywordQueries queries, CancellationToken cancellationToken) =>
         await queries.FindAsync(id, cancellationToken) is { } keyword
             ? TypedResults.Ok(ToResponse(keyword))
             : TypedResults.NotFound();
+
+    private static async Task<Results<Accepted, NotFound, ProblemHttpResult>> HandleRequestGenerationAsync(
+        int id, KeywordRegistry registry, CancellationToken cancellationToken) =>
+        await registry.RequestGenerationAsync(id, cancellationToken) switch
+        {
+            GenerationRequestResult.Requested => TypedResults.Accepted($"{Route}/{id}"),
+            GenerationRequestResult.NotFound => TypedResults.NotFound(),
+            _ => TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Term cloud already generated.",
+                detail: "Only a pending or failed keyword can have its term cloud generated."),
+        };
 
     private static async Task<Results<NoContent, NotFound>> HandleRemoveAsync(
         int id, KeywordRegistry registry, CancellationToken cancellationToken) =>
@@ -86,4 +101,17 @@ internal static class KeywordEndpoints
 
     private static KeywordResponse ToResponse(KeywordSummary keyword) =>
         new(keyword.Id, keyword.Text, keyword.Description, keyword.Status.ToString(), keyword.RegisteredAt);
+
+    private static KeywordDetailsResponse ToResponse(KeywordDetails details) =>
+        new(
+            details.Keyword.Id,
+            details.Keyword.Text,
+            details.Keyword.Description,
+            details.Keyword.Status.ToString(),
+            details.Keyword.RegisteredAt,
+            [.. details.Terms.Select(term => new KeywordTermResponse(term.Term, term.Kind.ToString(), term.Weight))],
+            details.GenerationAttempts,
+            details.FailureReason?.ToString(),
+            details.CloudModel,
+            details.CloudGeneratedAt);
 }

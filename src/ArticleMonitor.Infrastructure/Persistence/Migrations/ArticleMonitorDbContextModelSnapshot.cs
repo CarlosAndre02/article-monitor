@@ -159,6 +159,13 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("CloudGeneratedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CloudModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ComparisonKey")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -169,8 +176,25 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("GenerationAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("RegisteredAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -186,6 +210,9 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ComparisonKey")
                         .IsUnique();
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasFilter("[Status] = 'Pending'");
 
                     b.ToTable("Keywords", (string)null);
                 });
@@ -239,6 +266,58 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SourceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ArticleMonitor.Domain.Keywords.Keyword", b =>
+                {
+                    b.OwnsMany("ArticleMonitor.Domain.Keywords.KeywordTerm", "Terms", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<string>("ComparisonKey")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)")
+                                .UseCollation("Latin1_General_100_BIN2");
+
+                            b1.Property<int>("KeywordId")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<string>("Term")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<decimal?>("Weight")
+                                .HasPrecision(3, 2)
+                                .HasColumnType("decimal(3,2)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("KeywordId", "ComparisonKey")
+                                .IsUnique();
+
+                            b1.ToTable("KeywordTerms", null, t =>
+                                {
+                                    t.HasCheckConstraint("CK_KeywordTerms_NegativeHasNoWeight", "([Kind] = 'Negative' AND [Weight] IS NULL) OR ([Kind] <> 'Negative' AND [Weight] IS NOT NULL)");
+
+                                    t.HasCheckConstraint("CK_KeywordTerms_Weight", "[Weight] >= 0 AND [Weight] <= 1");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("KeywordId");
+                        });
+
+                    b.Navigation("Terms");
                 });
 #pragma warning restore 612, 618
         }

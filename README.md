@@ -6,6 +6,7 @@
 
 - .NET SDK 10 (pinned in `global.json`)
 - Docker: SQL Server 2025 Express runs through Docker Compose, and the integration tests use Testcontainers.
+- An Anthropic API key, for the term clouds with Claude Haiku 5.5. A local model through [Ollama](https://ollama.com/download) is the alternative ([ADR 0009](docs/adr/0009-provedores-do-llm.md)).
 
 ## Setup
 
@@ -21,9 +22,12 @@ dotnet user-secrets set "ConnectionStrings:ArticleMonitor" \
 dotnet user-secrets set "Api:Key" "$(openssl rand -base64 32)" --project src/ArticleMonitor.Api
 
 dotnet ef database update --project src/ArticleMonitor.Infrastructure --startup-project src/ArticleMonitor.Worker
+
+# The LLM key, for the worker and the live tests: paste it and press Enter (not echoed, not kept in the history).
+read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
 ```
 
-Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, and the API key with `Api__Key`.
+Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, the API key with `Api__Key` and the LLM key with `ANTHROPIC_API_KEY`.
 
 ## How to test
 
@@ -40,7 +44,7 @@ dotnet test --project tests/ArticleMonitor.LiveTests -- --explicit only         
 | `ArticleMonitor.UnitTests` | Domain rules, URL properties, architecture rules, use cases with fakes of the contracts, robots.txt parsing, scheduler | Nothing |
 | `ArticleMonitor.Sources.Tests` | Each source module's discovery and extraction on synthetic fixtures, plus the contract tests every module inherits | Nothing |
 | `ArticleMonitor.IntegrationTests` | Repositories, full collection cycles and the API on SQL Server 2025 | Docker |
-| `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline. Explicit: `dotnet test` skips them | Internet |
+| `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline, and the term cloud generator against a real LLM. Explicit: `dotnet test` skips them | Internet; `ANTHROPIC_API_KEY`, or `Llm__Provider` and `Llm__Model` set to another LLM |
 
 The integration tests start their own SQL Server container (Testcontainers) and create a fresh database per test; they never touch the Docker Compose database. The first run pulls the SQL Server image, which takes a few minutes.
 
@@ -67,6 +71,19 @@ To check what was extracted, print the latest stored articles with their link an
 dotnet run --project src/ArticleMonitor.Worker -- articles 5    # N from 1 to 50, default 5
 ```
 
+### LLM
+
+The worker generates the term cloud of each pending keyword with the LLM in the `Llm` section of `appsettings.json` ([docs/features/nuvem-de-termos.md](docs/features/nuvem-de-termos.md)): Claude Haiku 5.5 by default, chosen in the [model comparison](docs/adr/analyses/modelos-nuvem-de-termos.md).
+
+To compare models, generate a cloud without storing it. Configuration switches pick the model, in the `--key=value` form:
+
+```bash
+dotnet run --project src/ArticleMonitor.Worker -- cloud "Inflação" "Preços ao consumidor"
+dotnet run --project src/ArticleMonitor.Worker -- cloud "Inflação" --Llm:Provider=Ollama --Llm:Model=gemma3:4b
+```
+
+To run the worker with a local model, install Ollama on the machine (not in Docker, so it can use the GPU), `ollama pull` the model and set `Llm__Provider=Ollama` and `Llm__Model`. Check in the Ollama log (`journalctl -u ollama`) that it found the GPU; on a Radeon without ROCm support it uses Vulkan.
+
 ### API
 
 ```bash
@@ -80,6 +97,8 @@ KEY=$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api
 curl -s -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"text":"Inflação","description":"Preços ao consumidor"}' http://localhost:5080/keywords
 curl -s -H "X-Api-Key: $KEY" 'http://localhost:5080/keywords?limit=25'
+curl -s -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1                       # with its term cloud
+curl -s -X POST -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1/generation     # generate again: 202
 curl -s -X DELETE -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1
 # Body over 16 KB: 413. The in-memory tests cannot check it, because the limit is Kestrel's.
 python3 -c "print('{\"text\":\"x\",\"description\":\"' + 'a'*20000 + '\"}')" | curl -s -o /dev/null -w '%{http_code}\n' \
@@ -99,15 +118,16 @@ Clean Architecture: inner layers define contracts, outer layers implement them.
 ```
 src/
   ArticleMonitor.Domain/           Entities and pure rules: Source, Article, CanonicalUrl, CollectionRun, CollectionSchedule,
-                                   Keyword
+                                   Keyword, TermCloud
   ArticleMonitor.Application/      Use cases, discovery stop policy and contracts (ISourceModule, IArticleDiscoverer,
-                                   IArticleContentExtractor, IPageFetcher, repositories)
+                                   IArticleContentExtractor, IPageFetcher, ITermCloudGenerator, repositories)
   ArticleMonitor.Infrastructure/   EF Core + SQL Server persistence, the shared HTTP pipeline
-                                   (resilience, per-host rate limit, robots.txt, response size limit) and telemetry
+                                   (resilience, per-host rate limit, robots.txt, response size limit), the LLM client
+                                   (Ollama or Anthropic) and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
     Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
     G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
-  ArticleMonitor.Worker/           Composition root and the scheduled collection service
+  ArticleMonitor.Worker/           Composition root, the scheduled collection and the term cloud generation services
   ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, API key authentication
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts

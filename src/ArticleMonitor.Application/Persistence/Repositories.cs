@@ -42,8 +42,27 @@ public enum AddKeywordResult
     Duplicate,
 }
 
+public enum SaveKeywordResult
+{
+    Saved,
+
+    /// <summary>The keyword was removed or changed by someone else since it was read: nothing was saved.</summary>
+    Stale,
+}
+
 public interface IKeywordRepository
 {
+    /// <summary>The tracked keyword, or null when it does not exist.</summary>
+    Task<Keyword?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The pending keyword due the longest, tracked; null when none is due at <paramref name="now"/>.
+    /// </summary>
+    Task<Keyword?> FindNextDueAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Saves the changes of a tracked keyword, unless it changed in the database since it was read.</summary>
+    Task<SaveKeywordResult> TrySaveAsync(Keyword keyword, CancellationToken cancellationToken);
+
     /// <summary>
     /// Stores the keyword right away; the unique comparison key turns a concurrent duplicate into a result.
     /// </summary>

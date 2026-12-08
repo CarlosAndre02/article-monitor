@@ -1,9 +1,11 @@
 using ArticleMonitor.Application;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Infrastructure.Llm;
 using ArticleMonitor.Infrastructure.Observability;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
 using ArticleMonitor.Worker;
+using ArticleMonitor.Worker.Commands;
 
 const string ServiceName = "article-monitor-worker";
 
@@ -13,7 +15,9 @@ builder.AddTelemetry(ServiceName);
 
 builder.Services
     .AddCollection()
+    .AddTermCloudGeneration()
     .AddInfrastructure(builder.Configuration)
+    .AddLlm()
     .AddSourcesCommon()
     .AddG1Source();
 
@@ -23,7 +27,14 @@ if (ArticlesCommand.IsInvoked(args))
     return await ArticlesCommand.RunAsync(host.Services, args, Console.Out, Console.Error);
 }
 
+if (CloudCommand.IsInvoked(args))
+{
+    using var host = builder.Build();
+    return await CloudCommand.RunAsync(host.Services, args, Console.Out, Console.Error);
+}
+
 builder.Services.AddHostedService<CollectionScheduler>();
+builder.Services.AddHostedService<TermCloudWorker>();
 
 await builder.Build().RunAsync();
 return 0;

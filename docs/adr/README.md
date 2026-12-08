@@ -43,3 +43,4 @@ Quando a decisão muda a estrutura do sistema, é cara de reverter e tinha uma a
 | [0006](0006-matching-na-aplicacao.md) | Matching na aplicação, sem full-text search do banco | Aceito |
 | [0007](0007-nuvem-de-termos-no-worker.md) | Nuvem de termos gerada pelo worker | Aceito |
 | [0008](0008-composicao-do-heat.md) | Heat composto por score lexical e similaridade por embedding | Proposto |
+| [0009](0009-provedores-do-llm.md) | Claude Haiku 5.5 como LLM padrão, com Ollama local como opção, atrás de `IChatClient` | Aceito |

@@ -20,6 +20,136 @@ public class KeywordTests
         Assert.Equal(Now, keyword.RegisteredAt);
     }
 
+    [Fact]
+    public void A_new_keyword_is_due_right_away() =>
+        Assert.Equal(Now, NewKeyword().NextAttemptAt);
+
+    [Fact]
+    public void Beginning_an_attempt_counts_it_and_schedules_the_next_in_case_its_outcome_is_lost()
+    {
+        var keyword = NewKeyword();
+
+        Assert.True(keyword.TryBeginAttempt(Now));
+
+        Assert.Equal((1, Now.AddMinutes(2)), (keyword.GenerationAttempts, keyword.NextAttemptAt));
+        Assert.Equal(KeywordStatus.Pending, keyword.Status);
+    }
+
+    [Fact]
+    public void Completing_the_generation_stores_the_cloud_and_its_origin()
+    {
+        var keyword = NewKeyword();
+        Fail(keyword, GenerationFailure.Timeout);
+        Begin(keyword);
+
+        keyword.CompleteGeneration(Cloud(), "ollama/qwen3.5:4b", Now.AddMinutes(3));
+
+        Assert.Equal(KeywordStatus.Ready, keyword.Status);
+        Assert.Equal(["IPCA", "Copom"], keyword.Terms.Select(term => term.Term));
+        Assert.Equal((2, "ollama/qwen3.5:4b", Now.AddMinutes(3)), (
+            keyword.GenerationAttempts, keyword.CloudModel, keyword.CloudGeneratedAt));
+        Assert.Null(keyword.NextAttemptAt);
+        Assert.Null(keyword.FailureReason);
+    }
+
+    [Fact]
+    public void Failed_attempts_wait_longer_each_time_and_thirty_minutes_in_all()
+    {
+        var keyword = NewKeyword();
+        var failedAt = Now.AddMinutes(3);
+        var waits = new List<TimeSpan>();
+
+        for (var attempt = 1; attempt < Keyword.MaxGenerationAttempts; attempt++)
+        {
+            Begin(keyword);
+            keyword.RecordFailedAttempt(GenerationFailure.ProviderUnavailable, failedAt);
+            waits.Add(keyword.NextAttemptAt!.Value - failedAt);
+        }
+
+        Assert.Equal([2, 4, 8, 16], waits.Select(wait => wait.TotalMinutes));
+        Assert.Equal(KeywordStatus.Pending, keyword.Status);
+        Assert.Equal(GenerationFailure.ProviderUnavailable, keyword.FailureReason);
+    }
+
+    [Fact]
+    public void The_last_failed_attempt_fails_the_keyword()
+    {
+        var keyword = FailedKeyword();
+
+        Assert.Equal(KeywordStatus.Failed, keyword.Status);
+        Assert.Equal(Keyword.MaxGenerationAttempts, keyword.GenerationAttempts);
+        Assert.Equal(GenerationFailure.InvalidResponse, keyword.FailureReason);
+        Assert.Null(keyword.NextAttemptAt);
+    }
+
+    [Fact]
+    public void Attempts_whose_outcome_was_lost_still_run_out()
+    {
+        var keyword = NewKeyword();
+        for (var attempt = 0; attempt < Keyword.MaxGenerationAttempts; attempt++) Begin(keyword);
+
+        Assert.False(keyword.TryBeginAttempt(Now));
+
+        Assert.Equal(KeywordStatus.Failed, keyword.Status);
+        Assert.Equal(Keyword.MaxGenerationAttempts, keyword.GenerationAttempts);
+        Assert.Equal(GenerationFailure.Unexpected, keyword.FailureReason);
+        Assert.Null(keyword.NextAttemptAt);
+    }
+
+    [Fact]
+    public void An_outcome_needs_an_attempt_begun()
+    {
+        var keyword = NewKeyword();
+
+        Assert.Throws<InvalidOperationException>(() => keyword.CompleteGeneration(Cloud(), "model", Now));
+        Assert.Throws<InvalidOperationException>(() => keyword.RecordFailedAttempt(GenerationFailure.Timeout, Now));
+    }
+
+    [Fact]
+    public void A_failed_keyword_can_be_requested_again_with_fresh_attempts()
+    {
+        var keyword = FailedKeyword();
+
+        Assert.True(keyword.TryRequestGeneration(Now.AddHours(1)));
+
+        Assert.Equal(KeywordStatus.Pending, keyword.Status);
+        Assert.Equal((0, Now.AddHours(1)), (keyword.GenerationAttempts, keyword.NextAttemptAt));
+        Assert.Null(keyword.FailureReason);
+    }
+
+    [Fact]
+    public void A_pending_keyword_requested_again_is_due_right_away()
+    {
+        var keyword = NewKeyword();
+        Fail(keyword, GenerationFailure.Timeout);
+
+        Assert.True(keyword.TryRequestGeneration(Now.AddSeconds(5)));
+
+        Assert.Equal((0, Now.AddSeconds(5)), (keyword.GenerationAttempts, keyword.NextAttemptAt));
+    }
+
+    [Fact]
+    public void A_ready_keyword_keeps_its_cloud_when_requested_again()
+    {
+        var keyword = ReadyKeyword();
+
+        Assert.False(keyword.TryRequestGeneration(Now));
+        Assert.Equal(KeywordStatus.Ready, keyword.Status);
+        Assert.Equal(2, keyword.Terms.Count);
+    }
+
+    [Fact]
+    public void Only_a_pending_keyword_takes_part_in_a_generation()
+    {
+        var ready = ReadyKeyword();
+        var failed = FailedKeyword();
+
+        Assert.Throws<InvalidOperationException>(() => ready.TryBeginAttempt(Now));
+        Assert.Throws<InvalidOperationException>(() => ready.CompleteGeneration(Cloud(), "model", Now));
+        Assert.Throws<InvalidOperationException>(() => failed.TryBeginAttempt(Now));
+        Assert.Throws<InvalidOperationException>(() => failed.RecordFailedAttempt(GenerationFailure.Timeout, Now));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -42,6 +172,41 @@ public class KeywordTests
         Assert.NotNull(Description(new string('a', KeywordDescription.MaxLength)));
         Assert.False(KeywordDescription.TryCreate(new string('a', KeywordDescription.MaxLength + 1), out _));
     }
+
+    private static Keyword NewKeyword() => Keyword.Register(KeywordText.From("Inflação"), description: null, Now);
+
+    private static Keyword ReadyKeyword()
+    {
+        var keyword = NewKeyword();
+        Begin(keyword);
+        keyword.CompleteGeneration(Cloud(), "ollama/qwen3.5:4b", Now);
+        return keyword;
+    }
+
+    private static Keyword FailedKeyword()
+    {
+        var keyword = NewKeyword();
+        for (var attempt = 0; attempt < Keyword.MaxGenerationAttempts; attempt++)
+            Fail(keyword, GenerationFailure.InvalidResponse);
+
+        return keyword;
+    }
+
+    private static void Fail(Keyword keyword, GenerationFailure reason)
+    {
+        Begin(keyword);
+        keyword.RecordFailedAttempt(reason, Now);
+    }
+
+    private static void Begin(Keyword keyword) => Assert.True(keyword.TryBeginAttempt(Now));
+
+    private static TermCloud Cloud() =>
+        TermCloud.TryCreate(
+            KeywordText.From("Inflação"),
+            [new("IPCA", TermKind.Synonym, 0.9m), new("Copom", TermKind.Related, 0.6m)],
+            out var cloud)
+            ? cloud
+            : throw new InvalidOperationException("Invalid test cloud.");
 
     private static string? Description(string raw) =>
         KeywordDescription.TryCreate(raw, out var description) ? description?.Value : throw new ArgumentException(raw);

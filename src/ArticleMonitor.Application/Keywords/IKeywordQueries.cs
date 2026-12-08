@@ -10,7 +10,8 @@ public interface IKeywordQueries
     /// </summary>
     Task<KeywordPage> ListAsync(int? afterId, int limit, CancellationToken cancellationToken);
 
-    Task<KeywordSummary?> FindAsync(int id, CancellationToken cancellationToken);
+    /// <summary>The keyword with its term cloud, or null when it does not exist.</summary>
+    Task<KeywordDetails?> FindAsync(int id, CancellationToken cancellationToken);
 }
 
 public sealed record KeywordSummary(
@@ -26,6 +27,15 @@ public sealed record KeywordSummary(
         return new(keyword.Id, keyword.Text, keyword.Description, keyword.Status, keyword.RegisteredAt);
     }
 }
+
+/// <summary>A keyword with its term cloud, empty until the keyword is ready.</summary>
+public sealed record KeywordDetails(
+    KeywordSummary Keyword,
+    IReadOnlyList<KeywordTerm> Terms,
+    int GenerationAttempts,
+    GenerationFailure? FailureReason,
+    string? CloudModel,
+    DateTimeOffset? CloudGeneratedAt);
 
 /// <summary>A page of keywords. <see cref="NextAfterId"/> is null on the last page.</summary>
 public sealed record KeywordPage(IReadOnlyList<KeywordSummary> Items, int? NextAfterId);

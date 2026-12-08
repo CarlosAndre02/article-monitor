@@ -1,8 +1,8 @@
 using ArticleMonitor.Application.Articles;
 using ArticleMonitor.Domain.Articles;
-using ArticleMonitor.Worker;
+using ArticleMonitor.Worker.Commands;
 
-namespace ArticleMonitor.UnitTests.Worker;
+namespace ArticleMonitor.UnitTests.Worker.Commands;
 
 public class ArticlesCommandTests
 {

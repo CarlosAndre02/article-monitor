@@ -1,6 +1,6 @@
 # Palavras-chave
 
-O usuário cadastra os temas que quer acompanhar, consulta os que já cadastrou e remove os que não interessam mais, pela API. Cada palavra nasce pendente: a nuvem de termos dela é gerada depois, pelo worker.
+O usuário cadastra os temas que quer acompanhar, consulta os que já cadastrou e remove os que não interessam mais, pela API. Cada palavra nasce pendente: a nuvem de termos dela é gerada depois, pelo worker ([nuvem-de-termos.md](nuvem-de-termos.md)).
 
 - **Requisitos atendidos:** [R4 e R6](../requirements.md#requisitos).
 - **Decisões:** [ADR 0002](../adr/0002-tres-processos-e-um-banco.md) (API separada, com chave compartilhada) e [0007](../adr/0007-nuvem-de-termos-no-worker.md) (a API grava a palavra pendente e não espera o LLM).
@@ -35,7 +35,7 @@ Duas palavras são a mesma quando são iguais sem acentos e sem diferença de ca
 
 ### Estado inicial
 
-A palavra é gravada como `Pending` e a resposta é `201`, com `Location` apontando para ela. A API não chama o LLM: uma nuvem leva de 30 a 90 segundos com um modelo local. Enquanto está `Pending`, a palavra não pontua nenhum artigo.
+A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a resposta é `201`, com `Location` apontando para ela. A API não chama o LLM: uma nuvem leva de 30 a 90 segundos com um modelo local na CPU. Enquanto não está `Ready`, a palavra não pontua nenhum artigo. A geração, as tentativas e o estado `Failed` estão em [nuvem-de-termos.md](nuvem-de-termos.md).
 
 ## 2. Consulta
 
@@ -43,7 +43,7 @@ A palavra é gravada como `Pending` e a resposta é `201`, com `Location` aponta
 
 - **Listagem** (`GET /keywords?limit=&after=`): ordem de cadastro, de 1 a 100 por página, 25 por padrão. A resposta traz `nextAfter`, que é passado como `after` para ler a próxima página, e vem nulo na última.
 - A paginação é por chave (keyset, `Id > after`), e não por offset. Por isso, o custo de uma página não cresce com a profundidade, e uma palavra cadastrada ou removida durante a leitura não faz outra pular nem se repetir.
-- **Por id** (`GET /keywords/{id}`): `404` quando não existe.
+- **Por id** (`GET /keywords/{id}`): traz também a nuvem de termos e o estado da geração ([Leitura](nuvem-de-termos.md#6-leitura)). `404` quando não existe.
 
 ## 3. Remoção
 

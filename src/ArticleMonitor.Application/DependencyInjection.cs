@@ -47,6 +47,14 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>Term cloud generation, run by the worker. Needs an <see cref="ITermCloudGenerator"/>.</summary>
+    public static IServiceCollection AddTermCloudGeneration(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ITermCloudGeneration, TermCloudGeneration>();
+        return services;
+    }
+
     private static CollectionSchedule CreateSchedule(IServiceProvider services)
     {
         var options = services.GetRequiredService<IOptions<ScheduleOptions>>().Value;

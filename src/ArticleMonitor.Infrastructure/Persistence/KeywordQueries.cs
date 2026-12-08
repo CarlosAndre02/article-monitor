@@ -29,9 +29,20 @@ internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueri
         return new KeywordPage(items, rows.Count > limit ? items[^1].Id : null);
     }
 
-    public async Task<KeywordSummary?> FindAsync(int id, CancellationToken cancellationToken) =>
-        await db.Keywords.AsNoTracking()
-            .Where(keyword => keyword.Id == id)
-            .Select(ToSummary)
-            .SingleOrDefaultAsync(cancellationToken);
+    // One keyword with at most TermCloud.MaxTerms terms: loading the entity costs no more than projecting it.
+    public async Task<KeywordDetails?> FindAsync(int id, CancellationToken cancellationToken)
+    {
+        var keyword = await db.Keywords.AsNoTracking()
+            .SingleOrDefaultAsync(keyword => keyword.Id == id, cancellationToken);
+
+        return keyword is null
+            ? null
+            : new KeywordDetails(
+                KeywordSummary.Of(keyword),
+                keyword.Terms,
+                keyword.GenerationAttempts,
+                keyword.FailureReason,
+                keyword.CloudModel,
+                keyword.CloudGeneratedAt);
+    }
 }

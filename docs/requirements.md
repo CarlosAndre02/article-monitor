@@ -127,7 +127,7 @@ Critérios de aceite:
 
 Cada uma vira um [ADR](adr/README.md) quando for decidida.
 
-- Provedor do LLM e modelo de embedding.
+- Modelo de embedding.
 - Hospedagem (VPS, servidor local, Docker).
 - Fontes e feeds além do G1.
 - Por quanto tempo manter os metadados após a janela de retenção.

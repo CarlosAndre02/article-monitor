@@ -84,13 +84,53 @@ internal sealed class KeywordRepository(ArticleMonitorDbContext db) : IKeywordRe
     // The derived rows go with it through ON DELETE CASCADE (see KeywordConfiguration).
     public async Task<bool> RemoveAsync(int id, CancellationToken cancellationToken) =>
         await db.Keywords.Where(keyword => keyword.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+
+    public async Task<Keyword?> FindAsync(int id, CancellationToken cancellationToken) =>
+        await db.Keywords.SingleOrDefaultAsync(keyword => keyword.Id == id, cancellationToken);
+
+    public async Task<Keyword?> FindNextDueAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.Keywords
+            .Where(keyword => keyword.Status == KeywordStatus.Pending && keyword.NextAttemptAt <= now)
+            .OrderBy(keyword => keyword.NextAttemptAt)
+            .ThenBy(keyword => keyword.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<SaveKeywordResult> TrySaveAsync(Keyword keyword, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return SaveKeywordResult.Saved;
+        }
+        // The row version no longer matches, or the row is gone: its new terms then break the foreign key.
+        catch (DbUpdateException exception)
+            when (exception is DbUpdateConcurrencyException || SqlServerErrors.IsConstraintViolation(exception))
+        {
+            Detach(keyword);
+            return SaveKeywordResult.Stale;
+        }
+    }
+
+    // A later read then gets the database's state, not the one that failed to save.
+    private void Detach(Keyword keyword)
+    {
+        var entries = db.ChangeTracker.Entries()
+            .Where(entry => ReferenceEquals(entry.Entity, keyword) || entry.Entity is KeywordTerm)
+            .ToList();
+        foreach (var entry in entries) entry.State = EntityState.Detached;
+    }
 }
 
 internal static class SqlServerErrors
 {
     private const int UniqueIndexViolation = 2601;
     private const int UniqueConstraintViolation = 2627;
+    private const int ConstraintViolation = 547;
 
     public static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
+
+    /// <summary>A foreign key or CHECK constraint refused the row.</summary>
+    public static bool IsConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: ConstraintViolation };
 }

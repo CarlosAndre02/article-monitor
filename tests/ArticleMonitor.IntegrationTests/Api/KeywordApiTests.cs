@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ArticleMonitor.Api.Keywords.Contracts;
+using ArticleMonitor.Domain.Keywords;
+using ArticleMonitor.Infrastructure.Persistence;
 
 namespace ArticleMonitor.IntegrationTests.Api;
 
@@ -112,6 +114,80 @@ public class KeywordApiTests(SqlServerFixture sql)
         Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(api, "Selic")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_ready_keyword_shows_its_term_cloud()
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+        var location = (await RegisterAsync(api, "Inflação")).Headers.Location!;
+        await ChangeAsync(api, location, keyword =>
+        {
+            keyword.TryBeginAttempt(DateTimeOffset.UtcNow);
+            keyword.CompleteGeneration(
+                Cloud(), "ollama/qwen3.5:4b", new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+        });
+
+        var details = await api.Client.GetFromJsonAsync<KeywordDetailsResponse>(location, Ct);
+
+        Assert.Equal(("Inflação", "Ready", 1), (details!.Text, details.Status, details.GenerationAttempts));
+        Assert.Equal(
+            [new("IPCA", "Synonym", 0.9m), new("inflação cósmica", "Negative", null)],
+            details.Terms);
+        Assert.Equal("ollama/qwen3.5:4b", details.CloudModel);
+        Assert.Null(details.FailureReason);
+    }
+
+    [Fact]
+    public async Task A_failed_keyword_is_generated_again_on_request()
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+        var location = (await RegisterAsync(api, "Inflação")).Headers.Location!;
+        await ChangeAsync(api, location, keyword =>
+        {
+            while (keyword.Status == KeywordStatus.Pending)
+            {
+                keyword.TryBeginAttempt(DateTimeOffset.UtcNow);
+                keyword.RecordFailedAttempt(GenerationFailure.ProviderUnavailable, DateTimeOffset.UtcNow);
+            }
+        });
+        var failed = await api.Client.GetFromJsonAsync<KeywordDetailsResponse>(location, Ct);
+
+        var response = await api.Client.PostAsync($"{location}/generation", content: null, Ct);
+        var requested = await api.Client.GetFromJsonAsync<KeywordDetailsResponse>(location, Ct);
+
+        Assert.Equal(("Failed", "ProviderUnavailable"), (failed!.Status, failed.FailureReason));
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal(location, response.Headers.Location);
+        Assert.Equal(("Pending", 0), (requested!.Status, requested.GenerationAttempts));
+        Assert.Null(requested.FailureReason);
+    }
+
+    [Fact]
+    public async Task A_ready_keyword_is_not_generated_again()
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+        var location = (await RegisterAsync(api, "Inflação")).Headers.Location!;
+        await ChangeAsync(api, location, keyword =>
+        {
+            keyword.TryBeginAttempt(DateTimeOffset.UtcNow);
+            keyword.CompleteGeneration(Cloud(), "fake/model", default);
+        });
+
+        var response = await api.Client.PostAsync($"{location}/generation", content: null, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Generating_an_unknown_keyword_is_not_found()
+    {
+        await using var api = await TestApi.StartAsync(sql, Ct);
+
+        var response = await api.Client.PostAsync($"{Keywords}/42/generation", content: null, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("wrong-key")]
@@ -128,6 +204,23 @@ public class KeywordApiTests(SqlServerFixture sql)
         Assert.Equal(HttpStatusCode.Unauthorized, register.StatusCode);
         Assert.Empty((await ListAsync(api, "")).Items);
     }
+
+    private static Task ChangeAsync(TestApi api, Uri location, Action<Keyword> change) =>
+        api.WithDbAsync(async db =>
+        {
+            var keywords = new KeywordRepository(db);
+            var keyword = await keywords.FindAsync(int.Parse(location.OriginalString.Split('/')[^1]), Ct);
+            change(keyword!);
+            return await keywords.TrySaveAsync(keyword!, Ct);
+        });
+
+    private static TermCloud Cloud() =>
+        TermCloud.TryCreate(
+            KeywordText.From("Inflação"),
+            [new("IPCA", TermKind.Synonym, 0.9m), new("inflação cósmica", TermKind.Negative, null)],
+            out var cloud)
+            ? cloud
+            : throw new InvalidOperationException("Invalid test cloud.");
 
     private static Task<HttpResponseMessage> RegisterAsync(TestApi api, string? text, string? description = null) =>
         api.Client.PostAsJsonAsync(Keywords, new RegisterKeywordRequest(text, description), Ct);

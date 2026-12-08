@@ -48,6 +48,13 @@ internal sealed class TestApi : IAsyncDisposable
             .UseSetting("Api:Key", ApiKey)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty));
 
+    /// <summary>Direct access to the API's database, to set up states only the worker produces.</summary>
+    public async Task<T> WithDbAsync<T>(Func<ArticleMonitorDbContext, Task<T>> query)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        return await query(scope.ServiceProvider.GetRequiredService<ArticleMonitorDbContext>());
+    }
+
     public HttpClient CreateClient(string? apiKey)
     {
         var client = _factory.CreateClient();
