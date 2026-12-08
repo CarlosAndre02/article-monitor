@@ -35,7 +35,7 @@ Duas palavras são a mesma quando são iguais sem acentos e sem diferença de ca
 
 ### Estado inicial
 
-A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a resposta é `201`, com `Location` apontando para ela. A API não chama o LLM: uma nuvem leva de 30 a 90 segundos com um modelo local na CPU. Enquanto não está `Ready`, a palavra não pontua nenhum artigo. A geração, as tentativas e o estado `Failed` estão em [nuvem-de-termos.md](nuvem-de-termos.md).
+A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a resposta é `201`, com `Location` apontando para ela. A API não chama o LLM: uma nuvem leva alguns segundos, mais do que os 3 que o Discord dá para responder, e uma falha do provedor só se resolve com novas tentativas espaçadas. Enquanto não está `Ready`, a palavra não pontua nenhum artigo. A geração, as tentativas e o estado `Failed` estão em [nuvem-de-termos.md](nuvem-de-termos.md).
 
 ## 2. Consulta
 
