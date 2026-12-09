@@ -44,6 +44,10 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |
-| Passadas do score lexical, com tempo e contagens | `@Message like 'Scored %'` |
+| Passadas do score, com tempo e contagens | `@Message like 'Scored %'` |
 | Palavras pontuadas de novo por mudança da regra | `@Message like '%scoring again with version%'` |
+| Lotes de artigos embutidos, com tempo | `@Message like 'Embedded % articles%'` |
+| Embedding de uma palavra | `@Message like 'Embedded keyword%' and KeywordId = 7` |
+| Falhas do embedding, com o motivo | `@Message like 'Embedding % failed%'` |
+| Embedding parado, com o score esperando | `@Message like 'Embedding failed % times in a row%'` |
 | Páginas de um host | `PageUrl like 'https://g1.globo.com/%'` |

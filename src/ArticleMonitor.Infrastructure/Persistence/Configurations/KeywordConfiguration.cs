@@ -1,6 +1,7 @@
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ArticleMonitor.Infrastructure.Persistence.Configurations;
 
@@ -40,6 +41,10 @@ internal sealed class KeywordConfiguration : IEntityTypeConfiguration<Keyword>
         builder.Property(keyword => keyword.CloudModel).HasMaxLength(Keyword.ModelMaxLength);
         builder.Property(keyword => keyword.ScoredThroughArticleId).HasDefaultValue(0L);
         builder.Property(keyword => keyword.ScoringVersion).HasDefaultValue(0);
+        builder.Property(keyword => keyword.Embedding)
+            .HasConversion((ValueConverter)ValueMappings.EmbeddingConverter)
+            .HasColumnType(ValueMappings.EmbeddingColumnType);
+        builder.Property(keyword => keyword.EmbeddingModel).HasMaxLength(Keyword.ModelMaxLength);
 
         // Only pending keywords are ever looked up by due time.
         builder.HasIndex(keyword => keyword.NextAttemptAt).HasFilter("[Status] = 'Pending'");

@@ -7,6 +7,7 @@
 - .NET SDK 10 (pinned in `global.json`)
 - Docker: SQL Server 2025 Express runs through Docker Compose, and the integration tests use Testcontainers.
 - An Anthropic API key, for the term clouds with Claude Haiku 5.5. A local model through [Ollama](https://ollama.com/download) is the alternative ([ADR 0009](docs/adr/0009-provedores-do-llm.md)).
+- [Ollama](https://ollama.com/download) with `embeddinggemma`, for the relevance ([ADR 0011](docs/adr/0011-embeddinggemma-local.md)). Without it the worker still collects and generates clouds, but scoring waits for it.
 
 ## Setup
 
@@ -22,6 +23,7 @@ dotnet user-secrets set "ConnectionStrings:ArticleMonitor" \
 dotnet user-secrets set "Api:Key" "$(openssl rand -base64 32)" --project src/ArticleMonitor.Api
 
 dotnet ef database update --project src/ArticleMonitor.Infrastructure --startup-project src/ArticleMonitor.Worker
+ollama pull embeddinggemma
 
 # The LLM key, for the worker and the live tests: paste it and press Enter (not echoed, not kept in the history).
 read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
@@ -44,7 +46,7 @@ dotnet test --project tests/ArticleMonitor.LiveTests -- --explicit only         
 | `ArticleMonitor.UnitTests` | Domain rules, URL and score properties, architecture rules, use cases with fakes of the contracts, the text analyzer, robots.txt parsing, scheduler | Nothing |
 | `ArticleMonitor.Sources.Tests` | Each source module's discovery and extraction on synthetic fixtures, plus the contract tests every module inherits | Nothing |
 | `ArticleMonitor.IntegrationTests` | Repositories (scores included), full collection cycles and the API on SQL Server 2025 | Docker |
-| `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline, and the term cloud generator against a real LLM. Explicit: `dotnet test` skips them | Internet; `ANTHROPIC_API_KEY`, or `Llm__Provider` and `Llm__Model` set to another LLM |
+| `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline, the term cloud generator against a real LLM and the embedder against the local Ollama. Explicit: `dotnet test` skips them | Internet; `ANTHROPIC_API_KEY`, or `Llm__Provider` and `Llm__Model` set to another LLM; Ollama with `embeddinggemma` |
 
 The integration tests start their own SQL Server container (Testcontainers) and create a fresh database per test; they never touch the Docker Compose database. The first run pulls the SQL Server image, which takes a few minutes.
 
@@ -71,10 +73,22 @@ To check what was extracted, print the latest stored articles with their link an
 dotnet run --project src/ArticleMonitor.Worker -- articles 5    # N from 1 to 50, default 5
 ```
 
-The worker also scores every article for every keyword with a term cloud, new articles and the ones already stored ([docs/features/score-lexical.md](docs/features/score-lexical.md)). To calibrate the score, print the latest articles with their score for a keyword and what matched where, without storing anything:
+The worker also scores every article for every keyword with a term cloud, new articles and the ones already stored: a lexical score by the terms ([docs/features/score-lexical.md](docs/features/score-lexical.md)), combined into the relevance with the similarity of their embeddings ([docs/features/relevancia.md](docs/features/relevancia.md)). The embedding model is in the `Embedding` section of `appsettings.json` and the weights of the relevance in `Relevance`.
+
+To calibrate the relevance, print the latest articles for a keyword with their relevance, its parts and what matched where. The embeddings are made on the spot and nothing is stored. Configuration switches try other weights on the same articles:
 
 ```bash
 dotnet run --project src/ArticleMonitor.Worker -- score 1 50    # keyword id; N from 1 to 500, default 50
+dotnet run --project src/ArticleMonitor.Worker -- score 1 50 --Relevance:LexicalWeight=0.6 --Relevance:SimilarityHigh=0.45
+```
+
+```
+Selic · 50 articles · rule v1176878771 · ollama/embeddinggemma@256 · lexical weight 0.5, similarity 0.12 to 0.5
+ 71%  #812 · Galípolo diz que percepção de risco explica juros altos
+      lexical 60% · semantic 82% · lead: juros · body: Copom (2×), Banco Central
+      https://g1.globo.com/...
+  3%  #790 · ...  (not stored)
+      lexical 3% · body: economia
 ```
 
 ### LLM
@@ -124,18 +138,18 @@ Clean Architecture: inner layers define contracts, outer layers implement them.
 ```
 src/
   ArticleMonitor.Domain/           Entities and pure rules: Source, Article, CanonicalUrl, CollectionRun, CollectionSchedule,
-                                   Keyword, TermCloud, LexicalScorer
+                                   Keyword, TermCloud, LexicalScorer, Embedding, RelevanceScorer
   ArticleMonitor.Application/      Use cases, discovery stop policy and contracts (ISourceModule, IArticleDiscoverer,
                                    IArticleContentExtractor, IPageFetcher, ITermCloudGenerator, ITextAnalyzer,
-                                   repositories)
+                                   ITextEmbedder, repositories)
   ArticleMonitor.Infrastructure/   EF Core + SQL Server persistence, the shared HTTP pipeline
                                    (resilience, per-host rate limit, robots.txt, response size limit), the LLM client
-                                   (Ollama or Anthropic), the Lucene text analyzer and telemetry
+                                   (Ollama or Anthropic), the Ollama embedder, the Lucene text analyzer and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
     Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
     G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
-  ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation and the
-                                   lexical scoring services
+  ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation, the
+                                   embedding and the relevance scoring services
   ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, API key authentication
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts

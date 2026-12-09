@@ -1,4 +1,5 @@
 using ArticleMonitor.Application.Collection;
+using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Scoring;
@@ -57,13 +58,33 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Lexical scoring, run by the worker. Needs <see cref="AddCollection"/> (the retention window) and an
-    /// <see cref="ITextAnalyzer"/>.
+    /// Embedding of the keywords and articles, run by the worker. Needs <see cref="AddCollection"/> (the retention
+    /// window) and an <see cref="ITextEmbedder"/>.
     /// </summary>
-    public static IServiceCollection AddLexicalScoring(this IServiceCollection services)
+    public static IServiceCollection AddEmbeddingGeneration(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<ILexicalScoring, LexicalScoring>();
+        services.AddSingleton<IEmbeddingGeneration, EmbeddingGeneration>();
+        return services;
+    }
+
+    /// <summary>
+    /// Relevance scoring, run by the worker. Needs the <c>Relevance</c> configuration, <see cref="AddCollection"/>
+    /// (the retention window), an <see cref="ITextAnalyzer"/> and an <see cref="ITextEmbedder"/> (its model).
+    /// </summary>
+    public static IServiceCollection AddRelevanceScoring(this IServiceCollection services)
+    {
+        services.AddOptions<RelevanceOptions>()
+            .BindConfiguration(RelevanceOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate(
+                options => options.TryCreateWeights(out _),
+                "Relevance:SimilarityLow must be below Relevance:SimilarityHigh.")
+            .ValidateOnStart();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ScoringRule>();
+        services.AddSingleton<IRelevanceScoring, RelevanceScoring>();
         return services;
     }
 

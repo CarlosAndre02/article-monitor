@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ArticleMonitor.Application.Articles;
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace ArticleMonitor.Application.Scoring;
 
-public interface ILexicalScoring
+public interface IRelevanceScoring
 {
     /// <summary>
     /// Scores, batch by batch, every article not yet scored for a ready keyword, until all keywords are up to date.
@@ -19,22 +20,21 @@ public interface ILexicalScoring
 }
 
 /// <summary>
-/// Scores the articles for the ready keywords (ADR 0010). Each keyword keeps a cursor, the last article scored for
-/// it: a new article is above every cursor, and a new or restarted keyword starts from 0, which is its retroactive
-/// match. A batch starts at the lowest cursor, and each article in it is read and analyzed once for every keyword
-/// still below it.
+/// Scores the articles for the ready keywords (ADRs 0010 and 0012). Each keyword keeps a cursor, the last article
+/// scored for it: a new article is above every cursor, and a new or restarted keyword starts from 0, which is its
+/// retroactive match. A batch starts at the lowest cursor, and each article in it is read and analyzed once for every
+/// keyword still below it. Keywords and articles wait for their embeddings: the batch stops at the first article
+/// without one.
 /// </summary>
-public sealed partial class LexicalScoring(
+public sealed partial class RelevanceScoring(
     IServiceScopeFactory scopeFactory,
     ITextAnalyzer analyzer,
+    ScoringRule rule,
     IOptions<CollectionOptions> collection,
     TimeProvider clock,
-    ILogger<LexicalScoring> logger) : ILexicalScoring
+    ILogger<RelevanceScoring> logger) : IRelevanceScoring
 {
     internal const int BatchSize = 200;
-
-    /// <summary>Far longer than storing one article takes.</summary>
-    internal static readonly TimeSpan SettleDelay = TimeSpan.FromMinutes(1);
 
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
@@ -56,20 +56,20 @@ public sealed partial class LexicalScoring(
     }
 
     /// <summary>
-    /// Keywords scored by an older <see cref="LexicalScorer.Version"/> lose their scores and start over.
+    /// Keywords scored by another version of the <see cref="ScoringRule"/> lose their scores and start over.
     /// </summary>
     private async Task RestartOutdatedAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<ILexicalScoreRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IScoreRepository>();
 
         var outdated = (await repository.ListReadyKeywordsAsync(cancellationToken))
-            .Where(keyword => keyword.ScoringVersion != LexicalScorer.Version)
+            .Where(keyword => keyword.ScoringVersion != rule.Version)
             .ToList();
         foreach (var keyword in outdated)
         {
             var previous = keyword.ScoringVersion;
-            keyword.RestartScoring(LexicalScorer.Version);
+            keyword.RestartScoring(rule.Version);
             if (await repository.TryRestartAsync(keyword, cancellationToken) == SaveKeywordResult.Stale)
             {
                 // The others were read with it; the next run reads them again.
@@ -77,18 +77,21 @@ public sealed partial class LexicalScoring(
                 return;
             }
 
-            LogRestarted(logger, keyword.Id, previous, LexicalScorer.Version);
+            // A keyword that has just got its cloud has no scores yet: it only takes the version.
+            if (previous != 0) LogRestarted(logger, keyword.Id, previous, rule.Version);
         }
     }
 
     private async Task<bool> ScoreNextBatchAsync(PassTally pass, CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<ILexicalScoreRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IScoreRepository>();
 
-        // A keyword whose restart was not saved keeps its old version and waits for the next run.
+        // A keyword whose restart was not saved keeps its old version and waits for the next run; one without an
+        // embedding of the rule's model waits for it.
         var keywords = (await repository.ListReadyKeywordsAsync(cancellationToken))
-            .Where(keyword => keyword.ScoringVersion == LexicalScorer.Version)
+            .Where(keyword => keyword.ScoringVersion == rule.Version)
+            .Where(keyword => keyword.Embedding is not null && keyword.EmbeddingModel == rule.EmbeddingModel)
             .ToList();
         if (keywords.Count == 0) return false;
 
@@ -97,22 +100,24 @@ public sealed partial class LexicalScoring(
             keywords.Min(keyword => keyword.ScoredThroughArticleId),
             now - collection.Value.RetentionWindow,
             BatchSize,
+            rule.EmbeddingModel,
             cancellationToken);
 
-        // An id is given out before the article is committed, so with sources stored in parallel a later id may be
-        // visible before an earlier one. Moving a cursor past it would skip the earlier article forever, so the batch
-        // stops at the first article that may still have an earlier one being stored.
-        var settled = articles.TakeWhile(article => article.CollectedAt <= now - SettleDelay).ToList();
-        if (settled.Count == 0) return false;
+        // Stops at the first article not settled yet (ArticleSettling) or not embedded yet: a cursor never passes an
+        // article that was not scored.
+        var ready = articles
+            .TakeWhile(article => ArticleSettling.IsSettled(article.CollectedAt, now) && article.Embedding is not null)
+            .ToList();
+        if (ready.Count == 0) return false;
 
-        var batch = Score(settled, keywords);
+        var batch = Score(ready, keywords);
         if (await repository.TrySaveAsync(batch.Scores, cancellationToken) == SaveKeywordResult.Stale)
         {
             LogDiscarded(logger);
             return false;
         }
 
-        pass.Add(settled.Count, batch);
+        pass.Add(ready.Count, batch);
         return true;
     }
 
@@ -132,10 +137,16 @@ public sealed partial class LexicalScoring(
             var text = analyzer.AnalyzeArticle(article.Title, article.Lead, article.Content, article.Language);
             foreach (var keyword in due)
             {
-                var score = LexicalScorer.Score(text, CloudOf(keyword, article.Language));
+                var lexical = LexicalScorer.Score(text, CloudOf(keyword, article.Language));
                 pairs++;
                 scored.Add(keyword.Id);
-                if (score.IsStored) scores.Add(ArticleKeywordScore.Record(article.Id, keyword.Id, score));
+
+                // Below the floor a pair is noise and not stored, so its similarity is not even computed.
+                if (!lexical.IsStored) continue;
+
+                var similarity = article.Embedding!.Similarity(keyword.Embedding!);
+                var relevance = RelevanceScorer.Compose(lexical, similarity, rule.Weights);
+                scores.Add(ArticleKeywordScore.Record(article.Id, keyword.Id, relevance));
             }
         }
 
@@ -166,8 +177,8 @@ public sealed partial class LexicalScoring(
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Keyword {KeywordId}: scores of version {PreviousVersion} deleted; scoring again with version "
-            + "{Version}")]
+        Message = "Keyword {KeywordId}: scores of rule version {PreviousVersion} deleted; scoring again with "
+            + "version {Version}")]
     private static partial void LogRestarted(ILogger logger, int keywordId, int previousVersion, int version);
 
     [LoggerMessage(

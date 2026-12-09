@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Articles;
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Scoring;
@@ -11,8 +12,11 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace ArticleMonitor.UnitTests.Application;
 
-/// <summary>Runs with the real analyzer, so the articles are plain Portuguese text.</summary>
-public sealed class LexicalScoringTests : IDisposable
+/// <summary>
+/// Runs with the real analyzer, so the articles are plain Portuguese text. Unless a test says otherwise, every article
+/// is a full semantic match (similarity at the high mark), and the lexical score weighs 0.6.
+/// </summary>
+public sealed class RelevanceScoringTests : IDisposable
 {
     private const string Portuguese = "pt-BR";
 
@@ -29,12 +33,16 @@ public sealed class LexicalScoringTests : IDisposable
     ];
 
     private readonly FakeTimeProvider _clock = new(Now);
-    private readonly InMemoryLexicalScoreRepository _repository = new();
+    private static readonly RelevanceOptions Relevance =
+        new() { LexicalWeight = 0.6, SimilarityLow = 0.12, SimilarityHigh = 0.40 };
+
+    private readonly InMemoryScoreRepository _repository = new();
+    private readonly FakeTextEmbedder _embedder = new();
     private readonly LuceneTextAnalyzer _lucene = new();
     private readonly CountingAnalyzer _analyzer;
-    private readonly RecordingLogger<LexicalScoring> _logger = new();
+    private readonly RecordingLogger<RelevanceScoring> _logger = new();
 
-    public LexicalScoringTests() => _analyzer = new CountingAnalyzer(_lucene);
+    public RelevanceScoringTests() => _analyzer = new CountingAnalyzer(_lucene);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -51,8 +59,71 @@ public sealed class LexicalScoringTests : IDisposable
         Assert.Equal(
             [new TermMatch("IPCA", 1, 0, 1), new TermMatch("juros", 0, 1, 0), new TermMatch("Copom", 0, 0, 1)],
             score.Matches);
-        Assert.Equal(0.89m, score.Value);
+        Assert.Equal((0.89m, 1m, 0.93m), (score.Lexical, score.Semantic, score.Relevance));
         Assert.Equal(1, inflation.ScoredThroughArticleId);
+    }
+
+    [Fact]
+    public async Task The_similarity_raises_an_article_about_the_topic_and_lowers_one_that_only_mentions_it()
+    {
+        Ready("Inflação", InflationCloud);
+        AddArticle(1, "Copom se reúne hoje", similarity: 0.40);
+        AddArticle(2, "Copom se reúne hoje", similarity: 0.12);
+
+        await RunAsync();
+
+        var scores = _repository.Scores.OrderBy(score => score.ArticleId).ToList();
+        Assert.Equal((0.48m, 1m, 0.69m), (scores[0].Lexical, scores[0].Semantic, scores[0].Relevance));
+        Assert.Equal((0.48m, 0m, 0.29m), (scores[1].Lexical, scores[1].Semantic, scores[1].Relevance));
+    }
+
+    [Fact]
+    public async Task A_keyword_without_its_embedding_waits_for_it_before_scoring()
+    {
+        var inflation = Ready("Inflação", InflationCloud, embedded: false);
+        AddArticle(1, "IPCA sobe em novembro");
+
+        Assert.Equal(0, await RunAsync());
+        Assert.Empty(_repository.Scores);
+        Assert.Equal(0, inflation.ScoredThroughArticleId);
+
+        inflation.CompleteEmbedding(Vectors.Keyword, FakeTextEmbedder.FakeModel);
+        await RunAsync();
+
+        Assert.Equal((1L, 1L), (Assert.Single(_repository.Scores).ArticleId, inflation.ScoredThroughArticleId));
+    }
+
+    [Fact]
+    public async Task A_keyword_embedded_by_another_model_waits_for_an_embedding_of_the_current_one()
+    {
+        var inflation = Ready("Inflação", InflationCloud, embedded: false);
+        inflation.CompleteEmbedding(Vectors.Keyword, "ollama/another-model@256");
+        AddArticle(1, "IPCA sobe em novembro");
+
+        Assert.Equal(0, await RunAsync());
+        Assert.Empty(_repository.Scores);
+    }
+
+    [Fact]
+    public async Task An_article_not_embedded_yet_stops_the_batch_so_no_article_is_skipped()
+    {
+        var inflation = Ready("Inflação", InflationCloud);
+        AddArticle(1, "IPCA sobe");
+        AddArticle(2, "IPCA cai", similarity: null);
+        AddArticle(3, "IPCA estável");
+
+        await RunAsync();
+
+        Assert.Equal([1L], _repository.Scores.Select(score => score.ArticleId));
+        Assert.Equal(1, inflation.ScoredThroughArticleId);
+
+        var waiting = _repository.Articles.Single(article => article.Id == 2);
+        _repository.Articles[_repository.Articles.IndexOf(waiting)] =
+            waiting with { Embedding = Vectors.WithSimilarity(0.40) };
+        await RunAsync();
+
+        Assert.Equal([1L, 2L, 3L], _repository.Scores.Select(score => score.ArticleId).Order());
+        Assert.Equal(3, inflation.ScoredThroughArticleId);
     }
 
     [Fact]
@@ -67,6 +138,7 @@ public sealed class LexicalScoringTests : IDisposable
         Assert.Equal((0L, 0L), (pending.ScoredThroughArticleId, failed.ScoredThroughArticleId));
 
         Complete(pending, InflationCloud);
+        pending.CompleteEmbedding(Vectors.Keyword, FakeTextEmbedder.FakeModel);
         await RunAsync();
 
         Assert.Equal(pending.Id, Assert.Single(_repository.Scores).KeywordId);
@@ -88,7 +160,7 @@ public sealed class LexicalScoringTests : IDisposable
         Assert.Equal(
             [new TermMatch("Copom", 1, 0, 0), new TermMatch("IPCA", 0, 0, 1)],
             scores[1].Matches.OrderBy(match => match.Term));
-        Assert.True(scores[0].Value > scores[1].Value, "The lead weighs more than the body.");
+        Assert.True(scores[0].Lexical > scores[1].Lexical, "The lead weighs more than the body.");
     }
 
     [Fact]
@@ -150,25 +222,41 @@ public sealed class LexicalScoringTests : IDisposable
         Assert.Equal([1L], _repository.Scores.Select(score => score.ArticleId));
         Assert.Equal(1, inflation.ScoredThroughArticleId);
 
-        _clock.Advance(LexicalScoring.SettleDelay);
+        _clock.Advance(ArticleSettling.Delay);
         await RunAsync();
 
         Assert.Equal([1L, 2L, 3L], _repository.Scores.Select(score => score.ArticleId).Order());
     }
 
     [Fact]
-    public async Task A_keyword_scored_by_an_older_version_is_scored_again_from_the_start()
+    public async Task A_keyword_scored_by_another_version_of_the_rule_is_scored_again_from_the_start()
     {
         var inflation = Ready("Inflação", InflationCloud);
         AddArticle(1, "IPCA sobe");
         await RunAsync();
-        _repository.ScoredWithVersion(inflation, LexicalScorer.Version - 1);
+        _repository.ScoredWithVersion(inflation, 7);
 
         await RunAsync();
 
         Assert.Equal(1L, Assert.Single(_repository.Scores).ArticleId);
-        Assert.Equal((1L, LexicalScorer.Version), (inflation.ScoredThroughArticleId, inflation.ScoringVersion));
-        Assert.Contains(_logger.Entries, entry => entry.Message.Contains("scores of version 0 deleted"));
+        Assert.Equal((1L, Rule().Version), (inflation.ScoredThroughArticleId, inflation.ScoringVersion));
+        Assert.Contains(_logger.Entries, entry => entry.Message.Contains("scores of rule version 7 deleted"));
+    }
+
+    [Fact]
+    public async Task New_relevance_settings_score_every_keyword_again_with_them()
+    {
+        var inflation = Ready("Inflação", InflationCloud);
+        AddArticle(1, "IPCA sobe");
+        await RunAsync();
+        var before = Assert.Single(_repository.Scores).Relevance;
+
+        await RunAsync(new RelevanceOptions { LexicalWeight = 1, SimilarityLow = 0.12, SimilarityHigh = 0.40 });
+
+        var after = Assert.Single(_repository.Scores);
+        Assert.NotEqual(before, after.Relevance);
+        Assert.Equal(after.Lexical, after.Relevance);
+        Assert.Equal(1, inflation.ScoredThroughArticleId);
     }
 
     [Fact]
@@ -229,21 +317,31 @@ public sealed class LexicalScoringTests : IDisposable
 
     public void Dispose() => _lucene.Dispose();
 
-    private Task<int> RunAsync()
+    private Task<int> RunAsync(RelevanceOptions? relevance = null)
     {
         var services = new ServiceCollection()
-            .AddSingleton<ILexicalScoreRepository>(_repository)
+            .AddSingleton<IScoreRepository>(_repository)
             .BuildServiceProvider();
         var options = Options.Create(new CollectionOptions { RetentionWindow = RetentionWindow });
 
-        return new LexicalScoring(
-            services.GetRequiredService<IServiceScopeFactory>(), _analyzer, options, _clock, _logger).RunAsync(Ct);
+        return new RelevanceScoring(
+                services.GetRequiredService<IServiceScopeFactory>(),
+                _analyzer,
+                Rule(relevance),
+                options,
+                _clock,
+                _logger)
+            .RunAsync(Ct);
     }
 
-    private Keyword Ready(string text, IReadOnlyList<TermCandidate> cloud)
+    private ScoringRule Rule(RelevanceOptions? relevance = null) =>
+        new(Options.Create(relevance ?? Relevance), _embedder);
+
+    private Keyword Ready(string text, IReadOnlyList<TermCandidate> cloud, bool embedded = true)
     {
         var keyword = _repository.Add(Keyword.Register(KeywordText.From(text), null, Now));
         Complete(keyword, cloud);
+        if (embedded) keyword.CompleteEmbedding(Vectors.Keyword, FakeTextEmbedder.FakeModel);
         return keyword;
     }
 
@@ -269,7 +367,18 @@ public sealed class LexicalScoringTests : IDisposable
     }
 
     private void AddArticle(
-        long id, string title, string? lead = null, string? content = null, DateTimeOffset? collectedAt = null) =>
-        _repository.Articles.Add(
-            new ArticleToScore(id, title, lead, content, Portuguese, collectedAt ?? Now - TimeSpan.FromMinutes(10)));
+        long id,
+        string title,
+        string? lead = null,
+        string? content = null,
+        DateTimeOffset? collectedAt = null,
+        double? similarity = 0.40) =>
+        _repository.Articles.Add(new ArticleToScore(
+            id,
+            title,
+            lead,
+            content,
+            Portuguese,
+            collectedAt ?? Now - TimeSpan.FromMinutes(10),
+            similarity is { } value ? Vectors.WithSimilarity(value) : null));
 }

@@ -21,6 +21,8 @@ public sealed class ArticleMonitorDbContext(DbContextOptions<ArticleMonitorDbCon
 
     public DbSet<ArticleKeywordScore> ArticleKeywordScores => Set<ArticleKeywordScore>();
 
+    public DbSet<ArticleEmbedding> ArticleEmbeddings => Set<ArticleEmbedding>();
+
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) =>
         await SaveChangesAsync(cancellationToken);
 

@@ -200,11 +200,46 @@ public class KeywordTests
     }
 
     [Fact]
-    public void A_ready_keyword_starts_scoring_from_the_first_article_with_the_current_version()
+    public void A_ready_keyword_starts_scoring_from_the_first_article_with_no_version_yet()
     {
         var keyword = ReadyKeyword();
 
-        Assert.Equal((0L, LexicalScorer.Version), (keyword.ScoredThroughArticleId, keyword.ScoringVersion));
+        Assert.Equal((0L, 0), (keyword.ScoredThroughArticleId, keyword.ScoringVersion));
+        Assert.Null(keyword.Embedding);
+    }
+
+    [Fact]
+    public void A_ready_keyword_records_its_embedding_with_the_model()
+    {
+        var keyword = ReadyKeyword();
+        var embedding = Embedding.From(Enumerable.Repeat(1f, Embedding.Dimensions).ToArray());
+
+        keyword.CompleteEmbedding(embedding, "ollama/embeddinggemma@256");
+
+        Assert.Equal((embedding, "ollama/embeddinggemma@256"), (keyword.Embedding, keyword.EmbeddingModel));
+    }
+
+    [Fact]
+    public void A_keyword_without_its_cloud_is_never_embedded()
+    {
+        var embedding = Embedding.From(Enumerable.Repeat(1f, Embedding.Dimensions).ToArray());
+
+        foreach (var keyword in new[] { NewKeyword(), FailedKeyword() })
+        {
+            Assert.Throws<InvalidOperationException>(
+                () => keyword.CompleteEmbedding(embedding, "ollama/embeddinggemma@256"));
+        }
+    }
+
+    [Fact]
+    public void The_embedding_model_has_a_size_limit()
+    {
+        var keyword = ReadyKeyword();
+        var embedding = Embedding.From(Enumerable.Repeat(1f, Embedding.Dimensions).ToArray());
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => keyword.CompleteEmbedding(embedding, new string('m', Keyword.ModelMaxLength + 1)));
+        Assert.Throws<ArgumentException>(() => keyword.CompleteEmbedding(embedding, " "));
     }
 
     [Fact]

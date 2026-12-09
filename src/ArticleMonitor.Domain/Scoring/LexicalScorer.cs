@@ -8,7 +8,8 @@ namespace ArticleMonitor.Domain.Scoring;
 public static class LexicalScorer
 {
     /// <summary>
-    /// Raised whenever a rule or a constant here changes: scores of an older version are computed again.
+    /// Raised whenever a rule or a constant here changes: it is part of the scoring rule's version, so scores of an
+    /// older one are computed again.
     /// </summary>
     public const int Version = 1;
 
@@ -35,10 +36,10 @@ public static class LexicalScorer
             .ToList();
 
         var score = 1 - evidence.Aggregate(1.0, (doubt, item) => doubt * (1 - item.Strength));
-        if (evidence.Any(item => item.Term.IsKeyword && item.Match.InHeadline))
-            score = Math.Max(score, KeywordInHeadlineFloor);
+        var keywordInHeadline = evidence.Any(item => item.Term.IsKeyword && item.Match.InHeadline);
+        if (keywordInHeadline) score = Math.Max(score, KeywordInHeadlineFloor);
 
-        return LexicalScore.From(score, [.. evidence.Select(item => item.Match)]);
+        return LexicalScore.From(score, [.. evidence.Select(item => item.Match)], keywordInHeadline);
     }
 
     private static double Strength(ScoringTerm term, TermMatch match) =>

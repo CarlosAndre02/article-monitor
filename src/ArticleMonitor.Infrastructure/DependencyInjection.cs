@@ -1,5 +1,6 @@
 using System.Net;
 using ArticleMonitor.Application.Articles;
+using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Http;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Pages;
@@ -51,7 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IArticleQueries, ArticleQueries>();
         services.AddScoped<IKeywordRepository, KeywordRepository>();
         services.AddScoped<IKeywordQueries, KeywordQueries>();
-        services.AddScoped<ILexicalScoreRepository, LexicalScoreRepository>();
+        services.AddScoped<IScoreRepository, ScoreRepository>();
+        services.AddScoped<IEmbeddingRepository, EmbeddingRepository>();
         return services;
     }
 

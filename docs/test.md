@@ -187,10 +187,18 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `SourceIsolationTests` | **Arquitetura** (ArchUnitNET): os módulos de fonte dividem um projeto, então o compilador não os separa. Lendo as dependências do código compilado, inclusive dentro dos métodos, garante que um módulo só usa a si mesmo e o `Common`, e que o `Common` não usa nenhum módulo |
 | `SourceTests` | A marca d'água só avança, uma execução com falha não altera a fonte, e chaves são normalizadas e validadas |
 | `KeywordTextTests` | Limpeza do texto digitado (invisíveis, espaços, acentos compostos), limites de tamanho, mesma identidade sem caixa e acento, e, **property-based**, que normalizar duas vezes dá a mesma palavra |
-| `KeywordTests` | Palavra nasce `Pending`; descrição em branco equivale a nenhuma, é limpa e tem limite; o cursor do score só avança, só numa palavra `Ready`, e volta a 0 ao reiniciar |
+| `KeywordTests` | Palavra nasce `Pending`; descrição em branco equivale a nenhuma, é limpa e tem limite; o cursor do score só avança, só numa palavra `Ready`, e volta a 0 ao reiniciar; só uma palavra `Ready` recebe o embedding |
 | `LexicalScorerTests` | A regra do score com os exemplos documentados: posição, frequência, termos distintos, piso da própria palavra, negativos só no título e no lead, termos de várias palavras, artigos `LeadOnly`, sem lead e só com título. **Property-based**: o score fica entre 0 e 1, e uma ocorrência a mais nunca o reduz |
+| `EmbeddingTests` | Vetor com exatamente 256 valores finitos e não nulos, normalizado na criação, e similaridade entre −1 e 1 |
+| `EmbeddingQueryTests` | Texto do embedding da palavra: com e sem descrição, os 8 positivos de maior peso e nenhum negativo |
+| `RelevanceScorerTests` | A fórmula com os exemplos do spike, o corte da similaridade, o piso de título e o arredondamento. **Property-based**: a relevância fica entre 0 e 1 e nunca cai quando a similaridade sobe |
+| `RelevanceWeightsTests` | Faixas dos parâmetros e `SimilarityLow` menor que `SimilarityHigh` |
 | `LuceneTextAnalyzerTests` | Flexão, caixa e acento dão o mesmo token, inclusive a ordem stemmer → acentos; nenhum match dentro de outra palavra; stopwords mantidas; texto sem palavras; idioma sem stemmer |
-| `LexicalScoringTests` | Caso de uso com o analisador real: explicação por campo, palavras sem nuvem nunca pontuadas até a nuvem existir, artigos `LeadOnly` e sem lead, retroativo só na janela, cada artigo analisado uma vez para várias palavras, palavra nova sem repontuar as em dia, assentamento sem pular `Id`, reprocessamento por versão, piso de gravação, lote descartado refeito e log da passada |
+| `RelevanceScoringTests` | Caso de uso com o analisador real: explicação por campo com as partes da relevância, palavras sem nuvem ou sem embedding nunca pontuadas, lote que para no primeiro artigo sem embedding, embedding de outro modelo ignorado, artigos `LeadOnly` e sem lead, retroativo só na janela, cada artigo analisado uma vez para várias palavras, palavra nova sem repontuar as em dia, assentamento sem pular `Id`, reprocessamento quando a regra ou a configuração muda, piso de gravação, lote descartado refeito e log da passada |
+| `ScoringRuleTests` | A versão da regra muda com cada parâmetro, o modelo e `LexicalScorer.Version`, e é a mesma em qualquer processo |
+| `EmbeddingGenerationTests` | Artigo com título e sem lead e palavra sem descrição embutidos e gravados; só palavras `Ready` sem embedding do modelo; lotes em ordem dentro da janela e do assentamento; log com o tempo de cada lote e de cada palavra; falha do modelo que não grava nada, registra o motivo e não pula nada; gravação descartada por corrida |
+| `EmbeddingPromptTests` | Formato do texto do artigo e da palavra para o embeddinggemma, com o título no lugar do lead ausente |
+| `OllamaTextEmbedderTests` | Vetores cortados em 256 dimensões, na ordem pedida; quantidade errada, vetor curto, NaN ou zero como resposta inválida; servidor fora, modelo recusado, timeout próprio e do cliente HTTP, cada um com seu motivo; parada de quem chama não é falha |
 | `CollectionRunTests` | Ciclo de vida da execução: status final, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes e limite do alerta de conteúdo degradado |
 | `CollectionScheduleTests` | Próximo e último horário, fuso configurado, virada de dia, execução iniciada exatamente no horário, e vários horários perdidos resultando em uma só coleta |
 | `DiscoveryStopPolicyTests` | Limite de data, sequência de conhecidos (só os cobertos por execuções concluídas), teto de itens, artigos sem data e detecção de possível lacuna |
@@ -201,8 +209,9 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `RobotsTxtPolicyTests` | Interpretação do `robots.txt`: regra mais longa vence, `Allow` vence empate, grupos por user-agent e comentários |
 | `CollectionSchedulerTests` | Recuperação ao iniciar, espera pelo próximo horário, máquina suspensa e nova tentativa quando o banco não está pronto |
 | `ArticlesCommandTests` | Comando `articles`: limites de N, saída com link e texto, e remoção de sequências de escape e controles bidi vindos das fontes |
-| `ScoreCommandTests` | Comando `score`: argumentos, explicação por campo, ordem do maior score, marca dos não gravados e remoção de escapes e controles bidi do título |
+| `ScoreCommandTests` | Comando `score`: argumentos e parâmetros de configuração, cabeçalho com a regra, relevância com as partes e explicação por campo, ordem da maior relevância, marca dos não gravados e remoção de escapes e controles bidi do título |
 | `ScoringWorkerTests` | Uma passada do score a cada verificação, e nova tentativa depois de uma falha |
+| `EmbeddingWorkerTests` | Espera que dobra a cada falha seguida até o teto, `Error` a partir da 5ª, volta ao intervalo normal depois de um sucesso, exceção inesperada que não derruba o worker e parada sem erro |
 
 ### `ArticleMonitor.Sources.Tests`
 
@@ -244,7 +253,8 @@ Há uma pasta por composição testada, cada uma com o host que a sobe:
 | `CollectionCycleTests` | Registro único dos módulos, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
 | `KeywordApiTests` | A API real em memória (`WebApplicationFactory`): cadastro pendente com `Location`, `409` para a mesma palavra sem caixa e acento (inclusive em cadastros concorrentes), `400` com o campo inválido, paginação até a última página, remoção e novo cadastro, e `401` sem a chave certa |
 | `OpenApiTests` | Especificação OpenAPI e página do Scalar servidas sem a chave em `Development`, com as rotas e o header da chave, e ausentes nos demais ambientes |
-| `LexicalScoreRepositoryTests` | Scores gravados com o cursor e a explicação em JSON, leitura dos artigos por `Id` e janela, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
+| `ScoreRepositoryTests` | Scores gravados com as partes, o cursor e a explicação em JSON, leitura dos artigos por `Id` e janela com o embedding do modelo da regra, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
+| `EmbeddingRepositoryTests` | Ida e volta do `vector(256)` da palavra e do artigo, palavras e artigos a embutir por modelo, janela e último embutido, embedding de outro modelo substituído, lote descartado com um artigo removido, `RowVersion` da palavra e cascade ao remover o artigo |
 
 O `KeywordApiTests` roda sobre o `TestServer`, que não aplica os limites do Kestrel. O `413` de corpo grande é conferido manualmente, com a API rodando ([README](../README.md#how-to-run)).
 
@@ -255,6 +265,7 @@ Testes de **contrato ao vivo**: os módulos de fonte contra os sites reais, pelo
 | Classe | O que protege |
 | --- | --- |
 | `G1LiveTests` | Cada feed responde e lista artigos com URL HTTPS no G1, título e data; o extrator do G1 lê os 3 artigos mais recentes com pelo menos `MinExtractedChars` caracteres e sem cair no genérico |
+| `EmbeddingLiveTests` | O Ollama local devolve vetores de 256 dimensões e norma 1 para um artigo sem lead e uma palavra sem descrição, e um artigo do tema fica mais próximo da palavra que um sem relação |
 
 - **Só estrutura:** nunca conferem um artigo específico, porque as matérias mudam todo dia. O texto baixado não é gravado.
 - **Educados:** poucas requisições (uns 10 s no G1), com o mesmo User-Agent e as mesmas regras do worker.

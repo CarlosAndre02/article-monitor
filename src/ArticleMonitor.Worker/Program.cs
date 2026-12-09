@@ -1,5 +1,6 @@
 using ArticleMonitor.Application;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Infrastructure.Embeddings;
 using ArticleMonitor.Infrastructure.Llm;
 using ArticleMonitor.Infrastructure.Observability;
 using ArticleMonitor.Sources.Common;
@@ -16,9 +17,11 @@ builder.AddTelemetry(ServiceName);
 builder.Services
     .AddCollection()
     .AddTermCloudGeneration()
-    .AddLexicalScoring()
+    .AddEmbeddingGeneration()
+    .AddRelevanceScoring()
     .AddInfrastructure(builder.Configuration)
     .AddLlm()
+    .AddEmbeddings()
     .AddSourcesCommon()
     .AddG1Source();
 
@@ -42,6 +45,7 @@ if (ScoreCommand.IsInvoked(args))
 
 builder.Services.AddHostedService<CollectionScheduler>();
 builder.Services.AddHostedService<TermCloudWorker>();
+builder.Services.AddHostedService<EmbeddingWorker>();
 builder.Services.AddHostedService<ScoringWorker>();
 
 await builder.Build().RunAsync();

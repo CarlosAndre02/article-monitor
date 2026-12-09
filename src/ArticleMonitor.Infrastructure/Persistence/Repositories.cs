@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Domain.Articles;
@@ -123,7 +124,7 @@ internal sealed class KeywordRepository(ArticleMonitorDbContext db) : IKeywordRe
     }
 }
 
-internal sealed class LexicalScoreRepository(ArticleMonitorDbContext db) : ILexicalScoreRepository
+internal sealed class ScoreRepository(ArticleMonitorDbContext db) : IScoreRepository
 {
     public async Task<IReadOnlyList<Keyword>> ListReadyKeywordsAsync(CancellationToken cancellationToken) =>
         await db.Keywords
@@ -133,13 +134,26 @@ internal sealed class LexicalScoreRepository(ArticleMonitorDbContext db) : ILexi
 
     // Seeks the clustered key: a batch costs the same at any depth.
     public async Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
-        long afterId, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken) =>
+        long afterId,
+        DateTimeOffset collectedSince,
+        int count,
+        string embeddingModel,
+        CancellationToken cancellationToken) =>
         await db.Articles.AsNoTracking()
             .Where(article => article.Id > afterId && article.CollectedAt >= collectedSince)
             .OrderBy(article => article.Id)
             .Take(count)
             .Select(article => new ArticleToScore(
-                article.Id, article.Title, article.Lead, article.Content, article.Language, article.CollectedAt))
+                article.Id,
+                article.Title,
+                article.Lead,
+                article.Content,
+                article.Language,
+                article.CollectedAt,
+                db.ArticleEmbeddings
+                    .Where(embedding => embedding.ArticleId == article.Id && embedding.Model == embeddingModel)
+                    .Select(embedding => embedding.Vector)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
     public async Task<SaveKeywordResult> TrySaveAsync(
@@ -183,6 +197,76 @@ internal sealed class LexicalScoreRepository(ArticleMonitorDbContext db) : ILexi
             return SaveKeywordResult.Stale;
         }
     }
+}
+
+internal sealed class EmbeddingRepository(ArticleMonitorDbContext db) : IEmbeddingRepository
+{
+    public async Task<IReadOnlyList<Keyword>> ListKeywordsToEmbedAsync(
+        string model, CancellationToken cancellationToken) =>
+        await db.Keywords
+            .Where(keyword => keyword.Status == KeywordStatus.Ready && keyword.EmbeddingModel != model)
+            .OrderBy(keyword => keyword.Id)
+            .ToListAsync(cancellationToken);
+
+    // Two seeks: the last embedded id on the (Model, ArticleId) index, then the clustered key of the articles.
+    public async Task<IReadOnlyList<ArticleToEmbed>> ListArticlesToEmbedAsync(
+        string model, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken)
+    {
+        var lastEmbedded = await db.ArticleEmbeddings
+            .Where(embedding => embedding.Model == model)
+            .MaxAsync(embedding => (long?)embedding.ArticleId, cancellationToken) ?? 0;
+
+        return await db.Articles.AsNoTracking()
+            .Where(article => article.Id > lastEmbedded && article.CollectedAt >= collectedSince)
+            .OrderBy(article => article.Id)
+            .Take(count)
+            .Select(article => new ArticleToEmbed(article.Id, article.Title, article.Lead, article.CollectedAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<SaveKeywordResult> TrySaveKeywordAsync(Keyword keyword, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return SaveKeywordResult.Saved;
+        }
+        // The row version no longer matches, or the row is gone.
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return SaveKeywordResult.Stale;
+        }
+    }
+
+    public Task<SaveKeywordResult> TrySaveArticlesAsync(
+        IReadOnlyCollection<ArticleEmbedding> embeddings, CancellationToken cancellationToken) =>
+        // A transaction of our own must run inside the retry strategy, and accept the changes only once committed.
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            var articleIds = embeddings.Select(embedding => embedding.ArticleId).ToList();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+            // An embedding of another model is replaced.
+            await db.ArticleEmbeddings
+                .Where(embedding => articleIds.Contains(embedding.ArticleId))
+                .ExecuteDeleteAsync(cancellationToken);
+            db.ArticleEmbeddings.AddRange(embeddings);
+            try
+            {
+                await db.SaveChangesAsync(acceptAllChangesOnSuccess: false, cancellationToken);
+            }
+            // An article is gone: its embedding breaks the foreign key, and the transaction rolls back.
+            catch (DbUpdateException exception) when (SqlServerErrors.IsConstraintViolation(exception))
+            {
+                db.ChangeTracker.Clear();
+                return SaveKeywordResult.Stale;
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            db.ChangeTracker.AcceptAllChanges();
+            return SaveKeywordResult.Saved;
+        });
 }
 
 internal static class SqlServerErrors

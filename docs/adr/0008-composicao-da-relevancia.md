@@ -1,6 +1,6 @@
 # 0008. Relevância composta por score lexical e similaridade por embedding
 
-- **Status:** Proposto
+- **Status:** Substituído por [0012](0012-composicao-da-relevancia.md)
 - **Data:** 2026-11-08
 
 ## Contexto

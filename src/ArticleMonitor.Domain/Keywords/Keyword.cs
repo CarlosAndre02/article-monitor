@@ -7,8 +7,8 @@ namespace ArticleMonitor.Domain.Keywords;
 /// outside a request (an LLM takes too long): a pending keyword is due at <see cref="NextAttemptAt"/>, and after
 /// <see cref="MaxGenerationAttempts"/> attempts without a cloud it stays failed until a new generation is
 /// requested. An attempt counts when it begins, so one whose outcome is lost (a crash, a save that keeps
-/// failing) still uses one up. A ready keyword scores the articles in id order: its cursor is the last article
-/// scored, for the version of <see cref="LexicalScorer"/> it holds.
+/// failing) still uses one up. A ready keyword is embedded, then scores the articles in id order: its cursor is
+/// the last article scored, for the version of the scoring rule it holds.
 /// </summary>
 public sealed class Keyword
 {
@@ -72,8 +72,17 @@ public sealed class Keyword
     /// <summary>Id of the last article scored for this keyword; 0 before the first.</summary>
     public long ScoredThroughArticleId { get; private set; }
 
-    /// <summary>The <see cref="LexicalScorer.Version"/> its stored scores were computed with.</summary>
+    /// <summary>
+    /// The version of the scoring rule its stored scores were computed with; 0 before the first. The rule's version
+    /// is given by whoever scores, since it includes their settings.
+    /// </summary>
     public int ScoringVersion { get; private set; }
+
+    /// <summary>Its meaning, to compare with the articles'; null until a ready keyword is embedded.</summary>
+    public Embedding? Embedding { get; private set; }
+
+    /// <summary>Provider, model and size of the <see cref="Embedding"/>, e.g. "ollama/embeddinggemma@256".</summary>
+    public string? EmbeddingModel { get; private set; }
 
     public static Keyword Register(KeywordText text, KeywordDescription? description, DateTimeOffset registeredAt)
     {
@@ -117,7 +126,22 @@ public sealed class Keyword
         CloudGeneratedAt = generatedAt;
         CloudModel = model;
         ScoredThroughArticleId = 0;
-        ScoringVersion = LexicalScorer.Version;
+        ScoringVersion = 0;
+    }
+
+    /// <summary>
+    /// Records the keyword's embedding. A new one, from another model, means new scores: the scoring rule's version
+    /// includes the model, so the scorer restarts the keyword.
+    /// </summary>
+    public void CompleteEmbedding(Embedding embedding, string model)
+    {
+        ArgumentNullException.ThrowIfNull(embedding);
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(model.Length, ModelMaxLength);
+        EnsureReady();
+
+        Embedding = embedding;
+        EmbeddingModel = model;
     }
 
     /// <summary>

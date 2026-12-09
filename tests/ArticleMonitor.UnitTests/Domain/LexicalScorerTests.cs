@@ -73,6 +73,15 @@ public class LexicalScorerTests
         Assert.Equal((decimal)LexicalScorer.KeywordInHeadlineFloor, Score(Inflation, title, lead).Value);
 
     [Fact]
+    public void The_score_tells_whether_the_keyword_is_in_the_title_or_lead()
+    {
+        Assert.True(Score(Inflation, title: "ipca e inflacao sobem").KeywordInHeadline);
+        Assert.True(Score(Inflation, title: "ipca sobe", lead: "a inflacao desacelerou").KeywordInHeadline);
+        Assert.False(Score(Inflation, title: "ipca sobe", body: "a inflacao desacelerou").KeywordInHeadline);
+        Assert.False(LexicalScore.None.KeywordInHeadline);
+    }
+
+    [Fact]
     public void The_keyword_only_in_the_body_has_no_floor() =>
         Assert.Equal(0.32m, Score(Inflation, title: "governo anuncia medidas", body: "fala sobre inflacao").Value);
 

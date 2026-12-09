@@ -9,7 +9,7 @@ namespace ArticleMonitor.UnitTests.Application;
 /// Keywords, articles and scores in memory. A keyword read again gets the cursor last saved, as a new database
 /// read would: a batch that was not saved leaves no trace.
 /// </summary>
-internal sealed class InMemoryLexicalScoreRepository : ILexicalScoreRepository
+internal sealed class InMemoryScoreRepository : IScoreRepository
 {
     private readonly List<Keyword> _keywords = [];
     private readonly Dictionary<int, (long Cursor, int Version)> _saved = [];
@@ -43,8 +43,13 @@ internal sealed class InMemoryLexicalScoreRepository : ILexicalScoreRepository
             [.. _keywords.Where(keyword => keyword.Status == KeywordStatus.Ready).OrderBy(keyword => keyword.Id)]);
     }
 
+    /// <summary>The embedding model is the database's concern: an article here has the rule's or none.</summary>
     public Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
-        long afterId, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken) =>
+        long afterId,
+        DateTimeOffset collectedSince,
+        int count,
+        string embeddingModel,
+        CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ArticleToScore>>(
         [
             .. Articles

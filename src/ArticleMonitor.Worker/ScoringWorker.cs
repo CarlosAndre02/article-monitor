@@ -3,11 +3,11 @@ using ArticleMonitor.Application.Scoring;
 namespace ArticleMonitor.Worker;
 
 /// <summary>
-/// Scores the articles for the ready keywords. Checks every few seconds, so new articles and a keyword whose cloud
-/// was just generated are scored soon. Runs apart from the collection and the cloud generation, which it never delays.
+/// Scores the articles for the ready keywords. Checks every few seconds, so new articles and a keyword just embedded
+/// are scored soon. Runs apart from the collection, the cloud generation and the embedding, which it never delays.
 /// </summary>
 public sealed partial class ScoringWorker(
-    ILexicalScoring scoring,
+    IRelevanceScoring scoring,
     TimeProvider clock,
     ILogger<ScoringWorker> logger) : BackgroundService
 {
@@ -36,6 +36,6 @@ public sealed partial class ScoringWorker(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Lexical scoring failed; retrying at the next check")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Scoring failed; retrying at the next check")]
     private static partial void LogScoringFailed(ILogger logger, Exception exception);
 }

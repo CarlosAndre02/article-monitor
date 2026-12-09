@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using ArticleMonitor.Domain.Articles;
+using ArticleMonitor.Domain.Scoring;
 using ArticleMonitor.Domain.Sources;
+using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -41,4 +43,13 @@ internal static class ValueMappings
 
     public static readonly ValueConverter<SourceKey, string> SourceKeyConverter =
         new(key => key.Value, value => SourceKey.From(value));
+
+    /// <summary>SQL Server's <c>vector</c> type checks the size and keeps 4 bytes per value.</summary>
+    public static readonly string EmbeddingColumnType = $"vector({Embedding.Dimensions})";
+
+    public static readonly ValueConverter<Embedding, SqlVector<float>> EmbeddingConverter =
+        new(embedding => new SqlVector<float>(embedding.Values), vector => ToEmbedding(vector));
+
+    // An expression tree cannot hold the span Embedding.From takes.
+    private static Embedding ToEmbedding(SqlVector<float> vector) => Embedding.From(vector.Memory.Span);
 }

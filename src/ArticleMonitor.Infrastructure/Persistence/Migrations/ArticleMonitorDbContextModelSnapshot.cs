@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using ArticleMonitor.Infrastructure.Persistence;
+using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -177,6 +178,13 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<SqlVector<float>?>("Embedding")
+                        .HasColumnType("vector(256)");
+
+                    b.Property<string>("EmbeddingModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
@@ -228,6 +236,26 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.ToTable("Keywords", (string)null);
                 });
 
+            modelBuilder.Entity("ArticleMonitor.Domain.Scoring.ArticleEmbedding", b =>
+                {
+                    b.Property<long>("ArticleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<SqlVector<float>>("Vector")
+                        .HasColumnType("vector(256)");
+
+                    b.HasKey("ArticleId");
+
+                    b.HasIndex("Model", "ArticleId");
+
+                    b.ToTable("ArticleEmbeddings", (string)null);
+                });
+
             modelBuilder.Entity("ArticleMonitor.Domain.Scoring.ArticleKeywordScore", b =>
                 {
                     b.Property<int>("KeywordId")
@@ -236,7 +264,15 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.Property<long>("ArticleId")
                         .HasColumnType("bigint");
 
-                    b.Property<decimal>("Value")
+                    b.Property<decimal>("Lexical")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<decimal>("Relevance")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<decimal>("Semantic")
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)");
 
@@ -264,7 +300,11 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ArticleKeywordScores", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ArticleKeywordScores_Value", "[Value] >= 0.05 AND [Value] <= 1");
+                            t.HasCheckConstraint("CK_ArticleKeywordScores_Lexical", "[Lexical] >= 0.05 AND [Lexical] <= 1");
+
+                            t.HasCheckConstraint("CK_ArticleKeywordScores_Relevance", "[Relevance] >= 0 AND [Relevance] <= 1");
+
+                            t.HasCheckConstraint("CK_ArticleKeywordScores_Semantic", "[Semantic] >= 0 AND [Semantic] <= 1");
                         });
                 });
 
@@ -369,6 +409,15 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Terms");
+                });
+
+            modelBuilder.Entity("ArticleMonitor.Domain.Scoring.ArticleEmbedding", b =>
+                {
+                    b.HasOne("ArticleMonitor.Domain.Articles.Article", null)
+                        .WithOne()
+                        .HasForeignKey("ArticleMonitor.Domain.Scoring.ArticleEmbedding", "ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ArticleMonitor.Domain.Scoring.ArticleKeywordScore", b =>

@@ -42,6 +42,8 @@ Quando a decisão muda a estrutura do sistema, é cara de reverter e tinha uma a
 | [0005](0005-regra-de-parada-comum.md) | Regra de parada da descoberta comum a todas as fontes | Aceito |
 | [0006](0006-matching-na-aplicacao.md) | Matching na aplicação, sem full-text search do banco | Aceito |
 | [0007](0007-nuvem-de-termos-no-worker.md) | Nuvem de termos gerada pelo worker | Aceito |
-| [0008](0008-composicao-da-relevancia.md) | Relevância composta por score lexical e similaridade por embedding | Proposto |
+| [0008](0008-composicao-da-relevancia.md) | Relevância composta por score lexical e similaridade por embedding | Substituído por 0012 |
 | [0009](0009-provedores-do-llm.md) | Claude Haiku 5.5 como LLM padrão, com Ollama local como opção, atrás de `IChatClient` | Aceito |
 | [0010](0010-score-por-cursor-de-palavra.md) | Score lexical por cursor de palavra, num serviço próprio do worker | Aceito |
+| [0011](0011-embeddinggemma-local.md) | Embedding com o embeddinggemma em 256 dimensões, local pelo Ollama | Aceito |
+| [0012](0012-composicao-da-relevancia.md) | Relevância como média ponderada do score lexical e da similaridade reescalada | Aceito |

@@ -33,7 +33,7 @@ public class ScoringWorkerTests
         Assert.Equal(2, scoring.Runs);
     }
 
-    private sealed class CountingScoring : ILexicalScoring
+    private sealed class CountingScoring : IRelevanceScoring
     {
         public bool FailNext { get; set; }
 

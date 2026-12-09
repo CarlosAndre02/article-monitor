@@ -60,7 +60,7 @@ Critérios de aceite:
 
 Critérios de aceite:
 - A relevância pertence ao par artigo × palavra-chave, não ao artigo.
-- Cada resultado explica a relevância com os termos que deram match e onde cada um apareceu: título, lead ou corpo, com o número de ocorrências. Exemplo: "relevância 65% · título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)".
+- Cada resultado explica a relevância com o score lexical, a parte semântica e os termos que deram match, com onde cada um apareceu (título, lead ou corpo) e o número de ocorrências. Exemplo: "relevância 65% · lexical 70% · semântica 60% · título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)".
 - Uma palavra nova é avaliada também contra os artigos já coletados (match retroativo).
 - Mudar o algoritmo de score ou editar a nuvem de uma palavra permite reprocessar os artigos.
 - Um termo genérico ou um link de "leia também" no rodapé não basta para uma relevância alta.
@@ -127,8 +127,6 @@ Critérios de aceite:
 
 Cada uma vira um [ADR](adr/README.md) quando for decidida.
 
-- Modelo de embedding.
 - Hospedagem (VPS, servidor local, Docker).
 - Fontes e feeds além do G1.
 - Por quanto tempo manter os metadados após a janela de retenção.
-- Como combinar o score lexical e a similaridade por embedding na relevância ([ADR 0008](adr/0008-composicao-da-relevancia.md)).
