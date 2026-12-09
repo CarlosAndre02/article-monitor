@@ -16,6 +16,7 @@ builder.AddTelemetry(ServiceName);
 builder.Services
     .AddCollection()
     .AddTermCloudGeneration()
+    .AddLexicalScoring()
     .AddInfrastructure(builder.Configuration)
     .AddLlm()
     .AddSourcesCommon()
@@ -33,8 +34,15 @@ if (CloudCommand.IsInvoked(args))
     return await CloudCommand.RunAsync(host.Services, args, Console.Out, Console.Error);
 }
 
+if (ScoreCommand.IsInvoked(args))
+{
+    using var host = builder.Build();
+    return await ScoreCommand.RunAsync(host.Services, args, Console.Out, Console.Error);
+}
+
 builder.Services.AddHostedService<CollectionScheduler>();
 builder.Services.AddHostedService<TermCloudWorker>();
+builder.Services.AddHostedService<ScoringWorker>();
 
 await builder.Build().RunAsync();
 return 0;

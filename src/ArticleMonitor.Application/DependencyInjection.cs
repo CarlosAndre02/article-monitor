@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Keywords;
+using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Collection;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +53,17 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ITermCloudGeneration, TermCloudGeneration>();
+        return services;
+    }
+
+    /// <summary>
+    /// Lexical scoring, run by the worker. Needs <see cref="AddCollection"/> (the retention window) and an
+    /// <see cref="ITextAnalyzer"/>.
+    /// </summary>
+    public static IServiceCollection AddLexicalScoring(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ILexicalScoring, LexicalScoring>();
         return services;
     }
 

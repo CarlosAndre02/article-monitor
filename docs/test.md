@@ -187,7 +187,10 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `SourceIsolationTests` | **Arquitetura** (ArchUnitNET): os módulos de fonte dividem um projeto, então o compilador não os separa. Lendo as dependências do código compilado, inclusive dentro dos métodos, garante que um módulo só usa a si mesmo e o `Common`, e que o `Common` não usa nenhum módulo |
 | `SourceTests` | A marca d'água só avança, uma execução com falha não altera a fonte, e chaves são normalizadas e validadas |
 | `KeywordTextTests` | Limpeza do texto digitado (invisíveis, espaços, acentos compostos), limites de tamanho, mesma identidade sem caixa e acento, e, **property-based**, que normalizar duas vezes dá a mesma palavra |
-| `KeywordTests` | Palavra nasce `Pending`; descrição em branco equivale a nenhuma, é limpa e tem limite |
+| `KeywordTests` | Palavra nasce `Pending`; descrição em branco equivale a nenhuma, é limpa e tem limite; o cursor do score só avança, só numa palavra `Ready`, e volta a 0 ao reiniciar |
+| `LexicalScorerTests` | A regra do score com os exemplos documentados: posição, frequência, termos distintos, piso da própria palavra, negativos só no título e no lead, termos de várias palavras, artigos `LeadOnly`, sem lead e só com título. **Property-based**: o score fica entre 0 e 1, e uma ocorrência a mais nunca o reduz |
+| `LuceneTextAnalyzerTests` | Flexão, caixa e acento dão o mesmo token, inclusive a ordem stemmer → acentos; nenhum match dentro de outra palavra; stopwords mantidas; texto sem palavras; idioma sem stemmer |
+| `LexicalScoringTests` | Caso de uso com o analisador real: explicação por campo, palavras sem nuvem nunca pontuadas até a nuvem existir, artigos `LeadOnly` e sem lead, retroativo só na janela, cada artigo analisado uma vez para várias palavras, palavra nova sem repontuar as em dia, assentamento sem pular `Id`, reprocessamento por versão, piso de gravação, lote descartado refeito e log da passada |
 | `CollectionRunTests` | Ciclo de vida da execução: status final, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes e limite do alerta de conteúdo degradado |
 | `CollectionScheduleTests` | Próximo e último horário, fuso configurado, virada de dia, execução iniciada exatamente no horário, e vários horários perdidos resultando em uma só coleta |
 | `DiscoveryStopPolicyTests` | Limite de data, sequência de conhecidos (só os cobertos por execuções concluídas), teto de itens, artigos sem data e detecção de possível lacuna |
@@ -198,6 +201,8 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `RobotsTxtPolicyTests` | Interpretação do `robots.txt`: regra mais longa vence, `Allow` vence empate, grupos por user-agent e comentários |
 | `CollectionSchedulerTests` | Recuperação ao iniciar, espera pelo próximo horário, máquina suspensa e nova tentativa quando o banco não está pronto |
 | `ArticlesCommandTests` | Comando `articles`: limites de N, saída com link e texto, e remoção de sequências de escape e controles bidi vindos das fontes |
+| `ScoreCommandTests` | Comando `score`: argumentos, explicação por campo, ordem do maior score, marca dos não gravados e remoção de escapes e controles bidi do título |
+| `ScoringWorkerTests` | Uma passada do score a cada verificação, e nova tentativa depois de uma falha |
 
 ### `ArticleMonitor.Sources.Tests`
 
@@ -239,6 +244,7 @@ Há uma pasta por composição testada, cada uma com o host que a sobe:
 | `CollectionCycleTests` | Registro único dos módulos, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
 | `KeywordApiTests` | A API real em memória (`WebApplicationFactory`): cadastro pendente com `Location`, `409` para a mesma palavra sem caixa e acento (inclusive em cadastros concorrentes), `400` com o campo inválido, paginação até a última página, remoção e novo cadastro, e `401` sem a chave certa |
 | `OpenApiTests` | Especificação OpenAPI e página do Scalar servidas sem a chave em `Development`, com as rotas e o header da chave, e ausentes nos demais ambientes |
+| `LexicalScoreRepositoryTests` | Scores gravados com o cursor e a explicação em JSON, leitura dos artigos por `Id` e janela, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
 
 O `KeywordApiTests` roda sobre o `TestServer`, que não aplica os limites do Kestrel. O `413` de corpo grande é conferido manualmente, com a API rodando ([README](../README.md#how-to-run)).
 

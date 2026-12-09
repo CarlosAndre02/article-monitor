@@ -72,6 +72,7 @@ public class ArticlesCommandTests
             id,
             "g1",
             $"https://g1.globo.com/a{id}",
+            "pt-BR",
             $"Título {id}",
             Lead: null,
             PublishedAt: null,

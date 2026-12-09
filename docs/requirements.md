@@ -1,10 +1,10 @@
 # Requisitos
 
-O que o article-monitor precisa fazer e por quê. Como cada feature funciona está em [features/](features/), o modelo de domínio em [project.md](project.md), e as decisões de arquitetura, com as alternativas descartadas, em [adr/](adr/README.md).
+O que o article-monitor precisa fazer e por quê. Como cada feature funciona está em [features/](features/), o modelo de domínio em [domain.md](domain.md), e as decisões de arquitetura, com as alternativas descartadas, em [adr/](adr/README.md).
 
 ## Problema
 
-Acompanhar notícias sobre temas de interesse exige ler vários portais várias vezes ao dia. O article-monitor coleta os artigos sozinho, mede a relevância (heat) de cada um para cada palavra-chave cadastrada e permite consultar os resultados pelo Discord.
+Acompanhar notícias sobre temas de interesse exige ler vários portais várias vezes ao dia. O article-monitor coleta os artigos sozinho, mede a relevância de cada um para cada palavra-chave cadastrada e permite consultar os resultados pelo Discord.
 
 ## Uso
 
@@ -16,7 +16,7 @@ Acompanhar notícias sobre temas de interesse exige ler vários portais várias 
 
 - **Texto completo no Discord**: o texto das matérias tem direitos autorais. O resultado traz link, título e um trecho curto.
 - **Conteúdo atrás de paywall**: raspar esse conteúdo viola os termos de uso. Dessas fontes, só entra o que a API oficial entrega (título, resumo e lead).
-- **Corte por relevância na coleta**: nenhum artigo é descartado por heat baixo. O limiar é um parâmetro da consulta, então um limiar mal escolhido não perde dados.
+- **Corte por relevância na coleta**: nenhum artigo é descartado por relevância baixa. O limiar é um parâmetro da consulta, então um limiar mal escolhido não perde dados.
 - **Detecção automática de idioma**: o idioma vem da definição da fonte.
 
 ## Requisitos
@@ -48,22 +48,22 @@ O mesmo artigo é gravado uma vez, mesmo quando aparece em mais de um feed ou co
 
 Critérios de aceite:
 - Ao cadastrar uma palavra, o sistema gera a nuvem de termos dela: sinônimos, termos relacionados e termos negativos, cada um com um peso.
-- A palavra pode ter uma descrição do tema, opcional, que dá contexto à nuvem e ao heat.
+- A palavra pode ter uma descrição do tema, opcional, que dá contexto à nuvem e à relevância.
 - Duas palavras iguais sem acentos e sem diferença de caixa ("Inflação" e "inflacao") são a mesma palavra, e a segunda é recusada.
-- Remover uma palavra remove tudo o que foi gerado a partir dela: nuvem, heat e feedback.
+- Remover uma palavra remove tudo o que foi gerado a partir dela: nuvem, relevância e feedback.
 - A nuvem pode ser vista e editada pelo Discord.
 - A ambiguidade de siglas ("IA" e o verbo "ia") se resolve com termos negativos, cadastrados por quem cadastra a palavra.
 - Palavras, termos e pesos vindos do Discord são normalizados e validados antes de serem gravados.
 - Para fontes em mais de um idioma, a nuvem inclui termos em cada idioma monitorado.
 
-### R5. Relevância (heat)
+### R5. Relevância
 
 Critérios de aceite:
-- O heat pertence ao par artigo × palavra-chave, não ao artigo.
-- Cada resultado explica o heat com os termos que deram match. Exemplo: "heat 65%: IPCA no título, Copom, juros".
+- A relevância pertence ao par artigo × palavra-chave, não ao artigo.
+- Cada resultado explica a relevância com os termos que deram match e onde cada um apareceu: título, lead ou corpo, com o número de ocorrências. Exemplo: "relevância 65% · título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)".
 - Uma palavra nova é avaliada também contra os artigos já coletados (match retroativo).
 - Mudar o algoritmo de score ou editar a nuvem de uma palavra permite reprocessar os artigos.
-- Um termo genérico ou um link de "leia também" no rodapé não basta para um heat alto.
+- Um termo genérico ou um link de "leia também" no rodapé não basta para uma relevância alta.
 
 ### R6. Consulta pelo Discord
 
@@ -71,12 +71,12 @@ Critérios de aceite:
 | --- | --- |
 | `/palavra add` | Cadastra uma palavra-chave e gera sua nuvem |
 | `/palavra listar` | Lista as palavras cadastradas |
-| `/palavra remover` | Remove uma palavra, com sua nuvem, heat e feedback |
+| `/palavra remover` | Remove uma palavra, com sua nuvem, relevância e feedback |
 | `/palavra nuvem` | Mostra e edita os termos e pesos da nuvem |
-| `/buscar <palavra> min:<heat>` | Lista os artigos acima do limiar |
+| `/buscar <palavra> min:<relevância>` | Lista os artigos acima do limiar |
 
 Critérios de aceite:
-- Cada resultado traz link, título, heat, termos que deram match e um trecho curto.
+- Cada resultado traz link, título, relevância, termos que deram match com onde apareceram e um trecho curto.
 - Os comandos funcionam sem o intent privilegiado de Message Content.
 - Os nomes dos comandos não conflitam com os de outros bots no mesmo servidor.
 - Título e trecho vêm das fontes sem tratamento, então são texto não confiável. Antes de exibidos, o markdown é escapado e os caracteres de controle e de direção de texto (bidi) são removidos, e as mensagens saem com `allowed_mentions` vazio. Sem isso, uma matéria poderia mencionar `@everyone`, esconder um link atrás de outro texto ou embaralhar a mensagem.
@@ -94,7 +94,7 @@ O banco ocupa no máximo 1 GB. A retenção é por tempo, e não pelos "N últim
 
 | Artigos | O que fica | Por quanto tempo |
 | --- | --- | --- |
-| Relevantes (heat acima do limiar ou com 👍) | Tudo | Para sempre |
+| Relevantes (relevância acima do limiar ou com 👍) | Tudo | Para sempre |
 | Demais, dentro da janela | Texto, embedding e metadados | 60 dias; é onde o match retroativo funciona |
 | Demais, após a janela | Só metadados | Enquanto a deduplicação precisar deles |
 
@@ -131,4 +131,4 @@ Cada uma vira um [ADR](adr/README.md) quando for decidida.
 - Hospedagem (VPS, servidor local, Docker).
 - Fontes e feeds além do G1.
 - Por quanto tempo manter os metadados após a janela de retenção.
-- Como combinar o score lexical e a similaridade por embedding no heat ([ADR 0008](adr/0008-composicao-do-heat.md)).
+- Como combinar o score lexical e a similaridade por embedding na relevância ([ADR 0008](adr/0008-composicao-da-relevancia.md)).

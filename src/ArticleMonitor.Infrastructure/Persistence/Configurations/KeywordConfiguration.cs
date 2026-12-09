@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace ArticleMonitor.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Every table derived from a keyword (term cloud, heat, feedback) references it with
+/// Every table derived from a keyword (term cloud, relevance, feedback) references it with
 /// <see cref="DeleteBehavior.Cascade"/>: removing a keyword removes everything generated from it.
 /// </summary>
 internal sealed class KeywordConfiguration : IEntityTypeConfiguration<Keyword>
@@ -38,6 +38,8 @@ internal sealed class KeywordConfiguration : IEntityTypeConfiguration<Keyword>
             .HasConversion<string>()
             .HasMaxLength(FailureReasonMaxLength);
         builder.Property(keyword => keyword.CloudModel).HasMaxLength(Keyword.ModelMaxLength);
+        builder.Property(keyword => keyword.ScoredThroughArticleId).HasDefaultValue(0L);
+        builder.Property(keyword => keyword.ScoringVersion).HasDefaultValue(0);
 
         // Only pending keywords are ever looked up by due time.
         builder.HasIndex(keyword => keyword.NextAttemptAt).HasFilter("[Status] = 'Pending'");

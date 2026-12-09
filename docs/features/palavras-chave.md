@@ -4,7 +4,7 @@ O usuário cadastra os temas que quer acompanhar, consulta os que já cadastrou 
 
 - **Requisitos atendidos:** [R4 e R6](../requirements.md#requisitos).
 - **Decisões:** [ADR 0002](../adr/0002-tres-processos-e-um-banco.md) (API separada, com chave compartilhada) e [0007](../adr/0007-nuvem-de-termos-no-worker.md) (a API grava a palavra pendente e não espera o LLM).
-- **Modelo de domínio:** as invariantes de `Keyword`, `KeywordText` e `KeywordDescription` estão no [project.md](../project.md). Aqui ficam as regras de cada operação, na Application (`Keywords/`) e na API (`Keywords/`).
+- **Modelo de domínio:** as invariantes de `Keyword`, `KeywordText` e `KeywordDescription` estão no [domain.md](../domain.md). Aqui ficam as regras de cada operação, na Application (`Keywords/`) e na API (`Keywords/`).
 
 ## 1. Cadastro
 
@@ -21,7 +21,7 @@ O texto e a descrição vêm de uma pessoa e são normalizados antes de qualquer
 Depois disso:
 
 - **Palavra**: de 1 a 100 caracteres, com pelo menos uma letra ou dígito. Acima do limite, a palavra é recusada, nunca truncada.
-- **Descrição**: opcional, até 500 caracteres. Vazia equivale a não ter descrição. Diz o que o usuário entende pelo tema e serve de contexto para a nuvem e para o heat.
+- **Descrição**: opcional, até 500 caracteres. Vazia equivale a não ter descrição. Diz o que o usuário entende pelo tema e serve de contexto para a nuvem e para a relevância.
 
 Entrada inválida responde `400`, com o campo e a regra em `errors`, e nada é gravado.
 
@@ -49,7 +49,7 @@ A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a
 
 `DELETE /keywords/{id}`. `KeywordRegistry` (Application) e `KeywordRepository` (Infrastructure).
 
-- Remove a palavra e **tudo o que foi gerado a partir dela**: nuvem de termos, heat dos artigos e feedback 👍/👎. Toda tabela derivada da palavra referencia `Keywords` com `ON DELETE CASCADE`, então a remoção é uma única instrução, atômica, e não deixa registros órfãos.
+- Remove a palavra e **tudo o que foi gerado a partir dela**: nuvem de termos, relevância dos artigos e feedback 👍/👎. Toda tabela derivada da palavra referencia `Keywords` com `ON DELETE CASCADE`, então a remoção é uma única instrução, atômica, e não deixa registros órfãos.
 - O feedback removido deixa de servir para recalibrar pesos e limiar ([R7](../requirements.md#r7-feedback)).
 - Os artigos que eram relevantes só por aquela palavra voltam à regra comum de retenção ([R8](../requirements.md#r8-retenção)).
 - Responde `204`, ou `404` quando a palavra não existe. Depois da remoção, a mesma palavra pode ser cadastrada de novo, e começa do zero.

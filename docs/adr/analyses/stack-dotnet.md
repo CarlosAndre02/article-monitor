@@ -32,7 +32,7 @@ Viabilidade de engenharia e custo do article-monitor numa stack .NET, a partir d
 
 ```
 src/
-  ArticleMonitor.Core            normalização, score, heat, retenção e interfaces (portas)
+  ArticleMonitor.Core            normalização, score, relevância, retenção e interfaces (portas)
   ArticleMonitor.Infrastructure  EF Core, feeds, extração, clientes de LLM e embeddings
   ArticleMonitor.Contracts       DTOs da API, compartilhados com o bot
   ArticleMonitor.Api
@@ -82,7 +82,7 @@ Estimativa por artigo nesta stack, a confirmar com dados reais:
 
 - **Janela de 60 dias:** ~60 mil artigos ocupam ~180–330 MB, abaixo da meta de 1 GB e longe dos limites do Express (50 GB) e do Azure free (32 GB).
 - **Dimensão do embedding:** o `embeddinggemma` permite truncar o vetor para 512, 256 ou 128 dimensões com pouca perda (Matryoshka). 256 é um bom ponto de partida.
-- **Heat:** só é gravado para os pares artigo × palavra com score acima de zero. Gravar todos os pares multiplicaria linhas sem uso.
+- **Relevância:** só é gravada para os pares artigo × palavra com score acima de zero. Gravar todos os pares multiplicaria linhas sem uso.
 - **Espaço liberado:** zerar texto e embedding com `UPDATE` devolve as páginas à própria tabela. Um `ALTER INDEX ... REORGANIZE` periódico compacta o espaço de LOB.
 - **Limpeza diária:** o Express não tem SQL Server Agent, então a limpeza roda no worker, como já previsto.
 
@@ -152,7 +152,7 @@ Cada etapa entrega algo testável de ponta a ponta. A etapa 1 valida o maior ris
 1. Fontes, coleta RSS, extração, deduplicação e registro das execuções.
 2. Cadastro de palavras, nuvem via LLM e score lexical.
 3. API e bot com `/palavra` e `/buscar`.
-4. Embeddings e composição do heat.
+4. Embeddings e composição da relevância.
 5. Job de retenção.
 6. Feedback 👍/👎.
 

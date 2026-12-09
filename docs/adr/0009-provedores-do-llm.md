@@ -9,7 +9,7 @@ O worker gera a nuvem de termos de cada palavra-chave com um LLM ([ADR 0007](000
 
 A qualidade da nuvem pesa no score:
 - um termo inventado soma pontos a notícias de outro assunto;
-- um negativo errado exclui notícias do tema ([ADR 0008](0008-composicao-do-heat.md)).
+- um negativo errado exclui notícias do tema ([ADR 0008](0008-composicao-da-relevancia.md)).
 
 O projeto roda local na maior parte do tempo, numa máquina com 16 GB de RAM e uma GPU de 8 GB (Radeon RX 6650 XT). Um modelo local pode ocupar no máximo 6 GB de VRAM e 3 GB de RAM. Na nuvem, o custo da tarefa é de centavos por mês ([análise](analyses/stack-dotnet.md#llm-e-embeddings-locais)).
 

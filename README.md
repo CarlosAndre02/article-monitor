@@ -41,9 +41,9 @@ dotnet test --project tests/ArticleMonitor.LiveTests -- --explicit only         
 
 | Suite | Covers | Needs |
 | --- | --- | --- |
-| `ArticleMonitor.UnitTests` | Domain rules, URL properties, architecture rules, use cases with fakes of the contracts, robots.txt parsing, scheduler | Nothing |
+| `ArticleMonitor.UnitTests` | Domain rules, URL and score properties, architecture rules, use cases with fakes of the contracts, the text analyzer, robots.txt parsing, scheduler | Nothing |
 | `ArticleMonitor.Sources.Tests` | Each source module's discovery and extraction on synthetic fixtures, plus the contract tests every module inherits | Nothing |
-| `ArticleMonitor.IntegrationTests` | Repositories, full collection cycles and the API on SQL Server 2025 | Docker |
+| `ArticleMonitor.IntegrationTests` | Repositories (scores included), full collection cycles and the API on SQL Server 2025 | Docker |
 | `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline, and the term cloud generator against a real LLM. Explicit: `dotnet test` skips them | Internet; `ANTHROPIC_API_KEY`, or `Llm__Provider` and `Llm__Model` set to another LLM |
 
 The integration tests start their own SQL Server container (Testcontainers) and create a fresh database per test; they never touch the Docker Compose database. The first run pulls the SQL Server image, which takes a few minutes.
@@ -69,6 +69,12 @@ To check what was extracted, print the latest stored articles with their link an
 
 ```bash
 dotnet run --project src/ArticleMonitor.Worker -- articles 5    # N from 1 to 50, default 5
+```
+
+The worker also scores every article for every keyword with a term cloud, new articles and the ones already stored ([docs/features/score-lexical.md](docs/features/score-lexical.md)). To calibrate the score, print the latest articles with their score for a keyword and what matched where, without storing anything:
+
+```bash
+dotnet run --project src/ArticleMonitor.Worker -- score 1 50    # keyword id; N from 1 to 500, default 50
 ```
 
 ### LLM
@@ -118,16 +124,18 @@ Clean Architecture: inner layers define contracts, outer layers implement them.
 ```
 src/
   ArticleMonitor.Domain/           Entities and pure rules: Source, Article, CanonicalUrl, CollectionRun, CollectionSchedule,
-                                   Keyword, TermCloud
+                                   Keyword, TermCloud, LexicalScorer
   ArticleMonitor.Application/      Use cases, discovery stop policy and contracts (ISourceModule, IArticleDiscoverer,
-                                   IArticleContentExtractor, IPageFetcher, ITermCloudGenerator, repositories)
+                                   IArticleContentExtractor, IPageFetcher, ITermCloudGenerator, ITextAnalyzer,
+                                   repositories)
   ArticleMonitor.Infrastructure/   EF Core + SQL Server persistence, the shared HTTP pipeline
                                    (resilience, per-host rate limit, robots.txt, response size limit), the LLM client
-                                   (Ollama or Anthropic) and telemetry
+                                   (Ollama or Anthropic), the Lucene text analyzer and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
     Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
     G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
-  ArticleMonitor.Worker/           Composition root, the scheduled collection and the term cloud generation services
+  ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation and the
+                                   lexical scoring services
   ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, API key authentication
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts
@@ -154,7 +162,7 @@ Existing modules and the core stay untouched, so their tests keep guarding what 
 | [docs/requirements.md](docs/requirements.md) | What the system must do and why: scope, requirements with acceptance criteria, metrics and open decisions |
 | [docs/adr/](docs/adr/README.md) | Architecture decisions, with the alternatives that were discarded |
 | [docs/features/](docs/features/) | How each feature works: its business rules, step by step in execution order |
-| [docs/project.md](docs/project.md) | Domain model shared by the features: entities, value objects and invariants |
+| [docs/domain.md](docs/domain.md) | Domain model shared by the features: entities, value objects and invariants |
 | [docs/sources.md](docs/sources.md) | How to add a news source |
 | [docs/observability.md](docs/observability.md) | Logs: what they carry, where they go and how to search them |
 | [docs/test.md](docs/test.md) | Test strategy and what each suite protects |

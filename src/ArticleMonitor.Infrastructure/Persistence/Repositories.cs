@@ -1,7 +1,9 @@
 using ArticleMonitor.Application.Persistence;
+using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
 using ArticleMonitor.Domain.Keywords;
+using ArticleMonitor.Domain.Scoring;
 using ArticleMonitor.Domain.Sources;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -118,6 +120,68 @@ internal sealed class KeywordRepository(ArticleMonitorDbContext db) : IKeywordRe
             .Where(entry => ReferenceEquals(entry.Entity, keyword) || entry.Entity is KeywordTerm)
             .ToList();
         foreach (var entry in entries) entry.State = EntityState.Detached;
+    }
+}
+
+internal sealed class LexicalScoreRepository(ArticleMonitorDbContext db) : ILexicalScoreRepository
+{
+    public async Task<IReadOnlyList<Keyword>> ListReadyKeywordsAsync(CancellationToken cancellationToken) =>
+        await db.Keywords
+            .Where(keyword => keyword.Status == KeywordStatus.Ready)
+            .OrderBy(keyword => keyword.Id)
+            .ToListAsync(cancellationToken);
+
+    // Seeks the clustered key: a batch costs the same at any depth.
+    public async Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
+        long afterId, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken) =>
+        await db.Articles.AsNoTracking()
+            .Where(article => article.Id > afterId && article.CollectedAt >= collectedSince)
+            .OrderBy(article => article.Id)
+            .Take(count)
+            .Select(article => new ArticleToScore(
+                article.Id, article.Title, article.Lead, article.Content, article.Language, article.CollectedAt))
+            .ToListAsync(cancellationToken);
+
+    public async Task<SaveKeywordResult> TrySaveAsync(
+        IReadOnlyCollection<ArticleKeywordScore> scores, CancellationToken cancellationToken)
+    {
+        db.ArticleKeywordScores.AddRange(scores);
+        return await TrySaveChangesAsync(acceptAllChanges: true, cancellationToken);
+    }
+
+    public Task<SaveKeywordResult> TryRestartAsync(Keyword keyword, CancellationToken cancellationToken) =>
+        // A transaction of our own must run inside the retry strategy, and accept the changes only once committed.
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.ArticleKeywordScores
+                .Where(score => score.KeywordId == keyword.Id)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            if (await TrySaveChangesAsync(acceptAllChanges: false, cancellationToken) == SaveKeywordResult.Stale)
+                return SaveKeywordResult.Stale;
+
+            await transaction.CommitAsync(cancellationToken);
+            db.ChangeTracker.AcceptAllChanges();
+            return SaveKeywordResult.Saved;
+        });
+
+    // The row version of a keyword no longer matches, or a keyword or an article is gone: a new score then breaks
+    // its foreign key. The next read gets the database's state, not the one that failed to save.
+    private async Task<SaveKeywordResult> TrySaveChangesAsync(
+        bool acceptAllChanges, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(acceptAllChanges, cancellationToken);
+            return SaveKeywordResult.Saved;
+        }
+        catch (DbUpdateException exception)
+            when (exception is DbUpdateConcurrencyException || SqlServerErrors.IsConstraintViolation(exception))
+        {
+            db.ChangeTracker.Clear();
+            return SaveKeywordResult.Stale;
+        }
     }
 }
 

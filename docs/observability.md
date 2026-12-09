@@ -44,4 +44,6 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |
+| Passadas do score lexical, com tempo e contagens | `@Message like 'Scored %'` |
+| Palavras pontuadas de novo por mudança da regra | `@Message like '%scoring again with version%'` |
 | Páginas de um host | `PageUrl like 'https://g1.globo.com/%'` |

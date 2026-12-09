@@ -1,4 +1,5 @@
 using ArticleMonitor.Domain.Keywords;
+using ArticleMonitor.Domain.Scoring;
 
 namespace ArticleMonitor.UnitTests.Domain;
 
@@ -196,6 +197,46 @@ public class KeywordTests
             () => keyword.CompleteGeneration(Cloud(), new string('m', Keyword.ModelMaxLength + 1), Now));
         keyword.CompleteGeneration(Cloud(), new string('m', Keyword.ModelMaxLength), Now);
         Assert.Equal(KeywordStatus.Ready, keyword.Status);
+    }
+
+    [Fact]
+    public void A_ready_keyword_starts_scoring_from_the_first_article_with_the_current_version()
+    {
+        var keyword = ReadyKeyword();
+
+        Assert.Equal((0L, LexicalScorer.Version), (keyword.ScoredThroughArticleId, keyword.ScoringVersion));
+    }
+
+    [Fact]
+    public void The_scoring_cursor_only_moves_forward()
+    {
+        var keyword = ReadyKeyword();
+        keyword.AdvanceScoring(42);
+        keyword.AdvanceScoring(42);
+
+        Assert.Throws<InvalidOperationException>(() => keyword.AdvanceScoring(41));
+        Assert.Equal(42, keyword.ScoredThroughArticleId);
+    }
+
+    [Fact]
+    public void Restarting_the_scoring_goes_back_to_the_first_article_with_the_new_version()
+    {
+        var keyword = ReadyKeyword();
+        keyword.AdvanceScoring(42);
+
+        keyword.RestartScoring(LexicalScorer.Version + 1);
+
+        Assert.Equal((0L, LexicalScorer.Version + 1), (keyword.ScoredThroughArticleId, keyword.ScoringVersion));
+    }
+
+    [Fact]
+    public void A_keyword_without_its_cloud_is_never_scored()
+    {
+        foreach (var keyword in new[] { NewKeyword(), FailedKeyword() })
+        {
+            Assert.Throws<InvalidOperationException>(() => keyword.AdvanceScoring(1));
+            Assert.Throws<InvalidOperationException>(() => keyword.RestartScoring(LexicalScorer.Version));
+        }
     }
 
     private static Keyword NewKeyword() => Keyword.Register(KeywordText.From("Inflação"), description: null, Now);

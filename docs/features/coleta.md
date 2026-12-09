@@ -5,7 +5,7 @@ Nos horários marcados, o worker coleta os artigos novos de cada fonte. Ele list
 - **Requisitos atendidos:** [R1, R2 e R3](../requirements.md#requisitos).
 - **Decisões:** [ADR 0003](../adr/0003-agenda-global-com-recuperacao.md) (agenda), [0004](../adr/0004-fontes-como-modulos-em-um-projeto.md) (módulos de fonte), [0005](../adr/0005-regra-de-parada-comum.md) (regra de parada) e [0006](../adr/0006-matching-na-aplicacao.md) (texto comprimido).
 - **Fontes:** cada fonte só sabe listar artigos e ler o texto de uma página ([sources.md](../sources.md)). As etapas abaixo são iguais para todas.
-- **Modelo de domínio:** as invariantes de cada objeto estão no [project.md](../project.md). Aqui ficam as regras que coordenam vários objetos, na Application (`Collection/` e `Discovery/`).
+- **Modelo de domínio:** as invariantes de cada objeto estão no [domain.md](../domain.md). Aqui ficam as regras que coordenam vários objetos, na Application (`Collection/` e `Discovery/`).
 
 ## 1. Agenda
 

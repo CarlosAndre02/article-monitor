@@ -13,6 +13,7 @@ public sealed record CollectedArticle(
     long Id,
     string Source,
     string Url,
+    string Language,
     string Title,
     string? Lead,
     DateTimeOffset? PublishedAt,

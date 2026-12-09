@@ -5,7 +5,7 @@ Comparação dos modelos que geram a nuvem de termos ([ADR 0009](../0009-provedo
 ## Conclusão
 
 - **Modelo padrão: Claude Haiku 5.5** (`claude-haiku-5-5`). É o único que conhece o noticiário brasileiro: traz Copom, Galípolo, IBS/CBS, Emenda Constitucional 132, PETR4, pré-sal, sorotipo DENV. Também é o único que gera negativos corretos; com o prompt final, só para a palavra ambígua (Manga → "mangueira", "Manga Larga") e nenhum para as outras.
-- **Nenhum modelo local serve como padrão nem como alternativa.** Todos inventam nomes e erram os negativos em todas as rodadas. Um negativo exclui a notícia ([ADR 0008](../0008-composicao-do-heat.md)), então esse erro descarta notícias certas, e é pior que um termo positivo errado.
+- **Nenhum modelo local serve como padrão nem como alternativa.** Todos inventam nomes e erram os negativos em todas as rodadas. Um negativo exclui a notícia ([ADR 0008](../0008-composicao-da-relevancia.md)), então esse erro descarta notícias certas, e é pior que um termo positivo errado.
 - O suporte ao Ollama continua no código, para testar modelos locais no futuro sem mudar a implementação. Nenhum modelo local fica instalado.
 - A falha dos modelos locais é de conhecimento, não de configuração. A temperatura baixa e o prompt com exemplo tiraram os erros de sorteio e de formato, mas os termos inventados e os negativos errados continuaram. Para um modelo local substituir o Haiku, ele teria que conhecer o noticiário brasileiro. Essa é a primeira coisa a verificar num candidato novo, com o mesmo teste.
 

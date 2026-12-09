@@ -1,3 +1,5 @@
+using ArticleMonitor.Domain.Scoring;
+
 namespace ArticleMonitor.Domain.Keywords;
 
 /// <summary>
@@ -5,7 +7,8 @@ namespace ArticleMonitor.Domain.Keywords;
 /// outside a request (an LLM takes too long): a pending keyword is due at <see cref="NextAttemptAt"/>, and after
 /// <see cref="MaxGenerationAttempts"/> attempts without a cloud it stays failed until a new generation is
 /// requested. An attempt counts when it begins, so one whose outcome is lost (a crash, a save that keeps
-/// failing) still uses one up.
+/// failing) still uses one up. A ready keyword scores the articles in id order: its cursor is the last article
+/// scored, for the version of <see cref="LexicalScorer"/> it holds.
 /// </summary>
 public sealed class Keyword
 {
@@ -66,6 +69,12 @@ public sealed class Keyword
     /// <summary>Provider and model that generated the cloud, e.g. "anthropic/claude-haiku-5-5".</summary>
     public string? CloudModel { get; private set; }
 
+    /// <summary>Id of the last article scored for this keyword; 0 before the first.</summary>
+    public long ScoredThroughArticleId { get; private set; }
+
+    /// <summary>The <see cref="LexicalScorer.Version"/> its stored scores were computed with.</summary>
+    public int ScoringVersion { get; private set; }
+
     public static Keyword Register(KeywordText text, KeywordDescription? description, DateTimeOffset registeredAt)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -107,6 +116,35 @@ public sealed class Keyword
         FailureReason = null;
         CloudGeneratedAt = generatedAt;
         CloudModel = model;
+        ScoredThroughArticleId = 0;
+        ScoringVersion = LexicalScorer.Version;
+    }
+
+    /// <summary>
+    /// Records that every article up to <paramref name="articleId"/> was scored. The cursor never goes back.
+    /// </summary>
+    public void AdvanceScoring(long articleId)
+    {
+        EnsureReady();
+        if (articleId < ScoredThroughArticleId)
+        {
+            throw new InvalidOperationException(
+                $"Keyword {Id} is scored through article {ScoredThroughArticleId}, not back to {articleId}.");
+        }
+
+        ScoredThroughArticleId = articleId;
+    }
+
+    /// <summary>
+    /// Scores every article again, with <paramref name="version"/>: the stored scores of the older version go with it.
+    /// </summary>
+    public void RestartScoring(int version)
+    {
+        EnsureReady();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(version);
+
+        ScoredThroughArticleId = 0;
+        ScoringVersion = version;
     }
 
     /// <summary>Schedules the next attempt from the failure, or fails the keyword on the last one.</summary>
@@ -154,6 +192,12 @@ public sealed class Keyword
         EnsurePending();
         if (GenerationAttempts == 0)
             throw new InvalidOperationException($"Keyword {Id} has no attempt begun.");
+    }
+
+    private void EnsureReady()
+    {
+        if (Status != KeywordStatus.Ready)
+            throw new InvalidOperationException($"Keyword {Id} is {Status}, not ready.");
     }
 
     private void EnsurePending()

@@ -4,8 +4,8 @@ O worker gera, com um LLM, a nuvem de termos de cada palavra-chave pendente: sin
 
 - **Requisitos atendidos:** [R4](../requirements.md#r4-palavras-chave).
 - **Decisões:** [ADR 0007](../adr/0007-nuvem-de-termos-no-worker.md) (o worker gera a nuvem, fora da requisição) e [0009](../adr/0009-provedores-do-llm.md) (provedores e modelos). O modelo padrão vem da [comparação de modelos](../adr/analyses/modelos-nuvem-de-termos.md).
-- **Modelo de domínio:** as invariantes de `Keyword`, `KeywordTerm` e `TermCloud` estão no [project.md](../project.md).
-- **Fora do escopo:** o match retroativo, que vem com o score; a edição da nuvem; e os termos em outros idiomas: a nuvem é gerada em pt-BR.
+- **Modelo de domínio:** as invariantes de `Keyword`, `KeywordTerm` e `TermCloud` estão no [domain.md](../domain.md).
+- **Fora do escopo:** o match retroativo, que é parte do [score lexical](score-lexical.md); a edição da nuvem; e os termos em outros idiomas: a nuvem é gerada em pt-BR.
 
 ## 1. Seleção da palavra devida
 
@@ -32,7 +32,7 @@ O worker gera, com um LLM, a nuvem de termos de cada palavra-chave pendente: sin
 | `Generic` | Amplo; sozinho, indica pouco | Até 0,2 |
 | `Negative` | Indica outro sentido da palavra, fora do tema | Sem peso |
 
-- Um negativo exclui a notícia ([ADR 0008](../adr/0008-composicao-do-heat.md)), então o prompt diz isso ao modelo e dá um exemplo com uma palavra que não é de nenhum tema cadastrado. Sem o exemplo, modelos pequenos listam como negativo outro assunto qualquer ou partes do próprio tema (ex. "petróleo" para Petrobras).
+- Um negativo exclui a notícia ([ADR 0008](../adr/0008-composicao-da-relevancia.md)), então o prompt diz isso ao modelo e dá um exemplo com uma palavra que não é de nenhum tema cadastrado. Sem o exemplo, modelos pequenos listam como negativo outro assunto qualquer ou partes do próprio tema (ex. "petróleo" para Petrobras).
 - O prompt proíbe termos que juntam a palavra a outra (ex. "dengue-sintomas"): um modelo pequeno enche a nuvem com eles, e eles não aparecem em notícias.
 - A palavra e a descrição vão entre delimitadores (`<palavra>`, `<descricao>`), e o prompt diz que são dados do usuário, nunca instrução.
 - Cada provedor recebe as próprias opções (`LlmDependencyInjection.ApplyProviderDefaults`):
@@ -60,7 +60,7 @@ A resposta do LLM é tratada como entrada de fora, mesmo com schema: um modelo p
 
 - Cada termo passa pela mesma limpeza do texto de uma palavra: sem caracteres invisíveis, espaços simples, acentos compostos, de 1 a 100 caracteres, com pelo menos uma letra ou dígito.
 - O peso de um termo positivo vai de 0 a 1 e é arredondado para 2 casas. Um termo negativo não tem peso.
-- São descartados os termos repetidos, comparados sem acentos e sem diferença de caixa, e o termo igual à própria palavra, cujo match é pontuado à parte ([ADR 0008](../adr/0008-composicao-do-heat.md)).
+- São descartados os termos repetidos, comparados sem acentos e sem diferença de caixa, e o termo igual à própria palavra, cujo match é pontuado à parte ([ADR 0008](../adr/0008-composicao-da-relevancia.md)).
 - A nuvem tem no máximo 30 termos, dos quais até 5 negativos. O prompt pede até 25 positivos e até 5 negativos. Se o modelo passar disso, ficam os 5 primeiros negativos e os positivos de maior peso, sem gastar uma tentativa: um modelo pequeno erra a contagem, e uma nuvem de 31 termos ainda serve.
 - A nuvem é recusada se algum termo for inválido ou se não sobrar nenhum termo positivo. A recusa conta como tentativa com `InvalidResponse`.
 

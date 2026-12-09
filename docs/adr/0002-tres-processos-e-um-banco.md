@@ -10,7 +10,7 @@ O sistema coleta e pontua periodicamente, e o usuário consulta sob demanda pelo
 ## Decisão
 
 - **Worker**: agenda, coleta, extração, embedding, score e a limpeza diária de retenção.
-- **API**: cadastro de palavras e nuvens, consulta por heat mínimo e registro de feedback.
+- **API**: cadastro de palavras e nuvens, consulta por relevância mínima e registro de feedback.
 - **Bot do Discord**: cliente da API, sem regra de negócio. Não referencia o núcleo nem a infraestrutura, só os DTOs da API.
 - **SQL Server**: o único ponto de contato entre worker e API.
 - Endereços e segredos (banco, URL da API, token do Discord, chave do LLM) vêm de variáveis de ambiente.

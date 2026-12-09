@@ -28,6 +28,7 @@ internal sealed class ArticleQueries(ArticleMonitorDbContext db) : IArticleQueri
                     row.Article.Id,
                     row.Key.Value,
                     row.Article.Url,
+                    row.Article.Language,
                     row.Article.Title,
                     row.Article.Lead,
                     row.Article.PublishedAt,

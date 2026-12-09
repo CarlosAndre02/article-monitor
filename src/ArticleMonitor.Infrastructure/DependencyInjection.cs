@@ -4,9 +4,11 @@ using ArticleMonitor.Application.Http;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Persistence;
+using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Infrastructure.Http;
 using ArticleMonitor.Infrastructure.Http.Robots;
 using ArticleMonitor.Infrastructure.Persistence;
+using ArticleMonitor.Infrastructure.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,12 +22,15 @@ public static class DependencyInjection
 {
     public const string ConnectionStringName = "ArticleMonitor";
 
-    /// <summary>Persistence plus the HTTP pipeline the collector reads the sources through.</summary>
+    /// <summary>
+    /// Persistence, the HTTP pipeline the collector reads the sources through and the text analyzer of the score.
+    /// </summary>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration) =>
         services
             .AddPersistence(configuration)
-            .AddCollectorHttp();
+            .AddCollectorHttp()
+            .AddSingleton<ITextAnalyzer, LuceneTextAnalyzer>();
 
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
@@ -46,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IArticleQueries, ArticleQueries>();
         services.AddScoped<IKeywordRepository, KeywordRepository>();
         services.AddScoped<IKeywordQueries, KeywordQueries>();
+        services.AddScoped<ILexicalScoreRepository, LexicalScoreRepository>();
         return services;
     }
 
