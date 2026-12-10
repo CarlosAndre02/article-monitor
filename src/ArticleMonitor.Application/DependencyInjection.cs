@@ -3,6 +3,7 @@ using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Application.Scoring;
+using ArticleMonitor.Application.Search;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Collection;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,18 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<KeywordRegistry>();
+        return services;
+    }
+
+    /// <summary>The search of the articles of a keyword, by the API. Needs the <c>Search</c> configuration.</summary>
+    public static IServiceCollection AddArticleSearch(this IServiceCollection services)
+    {
+        services.AddOptions<SearchOptions>()
+            .BindConfiguration(SearchOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddScoped<RelevantArticleSearch>();
         return services;
     }
 

@@ -1,4 +1,4 @@
-namespace ArticleMonitor.Api.Keywords.Contracts;
+namespace ArticleMonitor.Contracts.Keywords;
 
 // What the API's clients see. Kept apart from the domain types, so a client depends on these records only.
 

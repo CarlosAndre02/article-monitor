@@ -51,9 +51,9 @@ Critérios de aceite:
 - A palavra pode ter uma descrição do tema, opcional, que dá contexto à nuvem e à relevância.
 - Duas palavras iguais sem acentos e sem diferença de caixa ("Inflação" e "inflacao") são a mesma palavra, e a segunda é recusada.
 - Remover uma palavra remove tudo o que foi gerado a partir dela: nuvem, relevância e feedback.
-- A nuvem pode ser vista e editada pelo Discord.
-- A ambiguidade de siglas ("IA" e o verbo "ia") se resolve com termos negativos, cadastrados por quem cadastra a palavra.
-- Palavras, termos e pesos vindos do Discord são normalizados e validados antes de serem gravados.
+- A nuvem pode ser vista pelo Discord. Uma nuvem ruim se resolve removendo a palavra e cadastrando de novo, com uma descrição melhor.
+- A ambiguidade de siglas ("IA" e o verbo "ia") se resolve com termos negativos, gerados pelo LLM junto com a nuvem. A descrição da palavra é o que orienta o modelo a separar os sentidos.
+- A palavra e a descrição vindas do Discord são normalizadas e validadas antes de serem gravadas. Os termos e pesos vindos do LLM passam pela mesma validação.
 - Para fontes em mais de um idioma, a nuvem inclui termos em cada idioma monitorado.
 
 ### R5. Relevância
@@ -72,13 +72,13 @@ Critérios de aceite:
 | `/palavra add` | Cadastra uma palavra-chave e gera sua nuvem |
 | `/palavra listar` | Lista as palavras cadastradas |
 | `/palavra remover` | Remove uma palavra, com sua nuvem, relevância e feedback |
-| `/palavra nuvem` | Mostra e edita os termos e pesos da nuvem |
-| `/buscar <palavra> min:<relevância>` | Lista os artigos acima do limiar |
+| `/palavra nuvem` | Mostra os termos e pesos da nuvem e pede uma nova geração quando ela falhou |
+| `/buscar <palavra> min:<relevância>` | Lista os artigos a partir do limiar, mais recentes primeiro. Sem `min`, vale o limiar padrão |
 
 Critérios de aceite:
 - Cada resultado traz link, título, relevância, termos que deram match com onde apareceram e um trecho curto.
 - Os comandos funcionam sem o intent privilegiado de Message Content.
-- Os nomes dos comandos não conflitam com os de outros bots no mesmo servidor.
+- Os nomes dos comandos não conflitam com os de outros bots no mesmo servidor. O Discord separa os comandos de cada bot, e dois `/buscar` aparecem lado a lado, cada um com o ícone do seu bot.
 - Título e trecho vêm das fontes sem tratamento, então são texto não confiável. Antes de exibidos, o markdown é escapado e os caracteres de controle e de direção de texto (bidi) são removidos, e as mensagens saem com `allowed_mentions` vazio. Sem isso, uma matéria poderia mencionar `@everyone`, esconder um link atrás de outro texto ou embaralhar a mensagem.
 
 O Discord foi escolhido porque canais e threads organizam o histórico por tema, e slash commands e embeds cobrem a interação. O Telegram não tem canais para essa organização. No WhatsApp, a API oficial é voltada a empresas, e as bibliotecas não oficiais arriscam banimento.

@@ -1,5 +1,6 @@
 using ArticleMonitor.Api.Documentation;
 using ArticleMonitor.Api.Keywords;
+using ArticleMonitor.Api.Search;
 using ArticleMonitor.Api.Security;
 using ArticleMonitor.Application;
 using ArticleMonitor.Infrastructure;
@@ -17,6 +18,7 @@ builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 
 
 builder.Services
     .AddKeywords()
+    .AddArticleSearch()
     .AddPersistence(builder.Configuration)
     .AddApiKeyAuthentication()
     .AddProblemDetails()
@@ -32,6 +34,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapKeywordEndpoints();
+app.MapSearchEndpoints();
 app.MapApiDocumentation();
 
 await app.RunAsync();

@@ -13,8 +13,10 @@ public class DependencyRuleTests
     private const string ApplicationProject = "ArticleMonitor.Application";
     private const string InfrastructureProject = "ArticleMonitor.Infrastructure";
     private const string SourcesProject = "ArticleMonitor.Sources";
+    private const string ContractsProject = "ArticleMonitor.Contracts";
     private const string WorkerProject = "ArticleMonitor.Worker";
     private const string ApiProject = "ArticleMonitor.Api";
+    private const string BotProject = "ArticleMonitor.Bot";
     private const string TestsProject = "ArticleMonitor.UnitTests";
 
     private static readonly string[] ApplicationLibraries =
@@ -28,7 +30,7 @@ public class DependencyRuleTests
         "Microsoft.Extensions.Options.DataAnnotations",
     ];
 
-    private static readonly string[] Hosts = [WorkerProject, ApiProject];
+    private static readonly string[] Hosts = [WorkerProject, ApiProject, BotProject];
 
     public static TheoryData<string> LayersBelowTheHosts => new(ProjectNames().Except(Hosts));
 
@@ -40,7 +42,8 @@ public class DependencyRuleTests
         Assert.Superset(
             new HashSet<string>
             {
-                DomainProject, ApplicationProject, InfrastructureProject, SourcesProject, ApiProject,
+                DomainProject, ApplicationProject, InfrastructureProject, SourcesProject, ContractsProject, ApiProject,
+                BotProject,
             },
             projects.ToHashSet());
     }
@@ -58,9 +61,20 @@ public class DependencyRuleTests
     public void Api_does_not_reach_the_news_sources() =>
         Assert.DoesNotContain(SourcesProject, ReferencesOf(ApiProject));
 
+    // A client of the API, never of the core: a rule in the bot would be a rule the API does not enforce.
+    [Fact]
+    public void Bot_references_only_the_contracts() =>
+        Assert.Equal(
+            [ContractsProject],
+            ReferencesOf(BotProject).Where(reference => reference.StartsWith(ProjectPrefix, Ordinal)));
+
     [Fact]
     public void Domain_depends_only_on_the_base_class_library() =>
         Assert.All(ReferencesOf(DomainProject), reference => Assert.StartsWith("System", reference, Ordinal));
+
+    [Fact]
+    public void Contracts_depend_only_on_the_base_class_library() =>
+        Assert.All(ReferencesOf(ContractsProject), reference => Assert.StartsWith("System", reference, Ordinal));
 
     [Fact]
     public void Application_has_no_io_or_site_specific_library()
@@ -74,7 +88,7 @@ public class DependencyRuleTests
 
     private static string[] AllowedProjects(string project) => project switch
     {
-        DomainProject => [],
+        DomainProject or ContractsProject => [],
         ApplicationProject => [DomainProject],
         InfrastructureProject or SourcesProject => [ApplicationProject, DomainProject],
         _ => throw new InvalidOperationException($"Define the dependency rule of {project}."),

@@ -47,3 +47,4 @@ Quando a decisão muda a estrutura do sistema, é cara de reverter e tinha uma a
 | [0010](0010-score-por-cursor-de-palavra.md) | Score lexical por cursor de palavra, num serviço próprio do worker | Aceito |
 | [0011](0011-embeddinggemma-local.md) | Embedding com o embeddinggemma em 256 dimensões, local pelo Ollama | Aceito |
 | [0012](0012-composicao-da-relevancia.md) | Relevância como média ponderada do score lexical e da similaridade reescalada | Aceito |
+| [0013](0013-bot-discord-net-e-contracts.md) | Bot com a Discord.Net, falando com a API por um projeto de contratos | Aceito |

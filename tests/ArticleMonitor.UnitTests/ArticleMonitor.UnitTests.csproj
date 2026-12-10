@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\ArticleMonitor.Infrastructure\ArticleMonitor.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ArticleMonitor.Worker\ArticleMonitor.Worker.csproj" />
     <ProjectReference Include="..\..\src\ArticleMonitor.Api\ArticleMonitor.Api.csproj" />
+    <ProjectReference Include="..\..\src\ArticleMonitor.Bot\ArticleMonitor.Bot.csproj" />
   </ItemGroup>
 
   <ItemGroup>

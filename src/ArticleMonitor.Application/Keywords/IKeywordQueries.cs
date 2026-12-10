@@ -6,9 +6,11 @@ namespace ArticleMonitor.Application.Keywords;
 public interface IKeywordQueries
 {
     /// <summary>
-    /// Up to <paramref name="limit"/> keywords in registration order, starting after <paramref name="afterId"/>.
+    /// Up to <paramref name="limit"/> keywords in registration order, starting after <paramref name="afterId"/>; only
+    /// the ones whose comparison key starts with <paramref name="keyPrefix"/>, when given.
     /// </summary>
-    Task<KeywordPage> ListAsync(int? afterId, int limit, CancellationToken cancellationToken);
+    /// <param name="keyPrefix">Already folded, as by <see cref="KeywordText.FoldForSearch"/>.</param>
+    Task<KeywordPage> ListAsync(int? afterId, int limit, string? keyPrefix, CancellationToken cancellationToken);
 
     /// <summary>The keyword with its term cloud, or null when it does not exist.</summary>
     Task<KeywordDetails?> FindAsync(int id, CancellationToken cancellationToken);

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using ArticleMonitor.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ namespace ArticleMonitor.Api.Security;
 internal static class ApiKeyAuthentication
 {
     public const string SchemeName = "ApiKey";
-    public const string HeaderName = "X-Api-Key";
+    public const string HeaderName = ApiHeaders.ApiKey;
 
     public static IServiceCollection AddApiKeyAuthentication(this IServiceCollection services)
     {

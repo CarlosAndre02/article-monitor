@@ -1,4 +1,4 @@
-using ArticleMonitor.Api.Keywords.Contracts;
+using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -19,6 +19,8 @@ internal static class KeywordEndpoints
 
     private static readonly string PageSizeRule = $"Use 1 to {MaxPageSize}.";
 
+    private static readonly string SearchRule = $"Use up to {KeywordText.MaxLength} characters.";
+
     public static IEndpointRouteBuilder MapKeywordEndpoints(this IEndpointRouteBuilder routes)
     {
         // TypedResults describe each response in the OpenAPI specification; the ones below come from elsewhere.
@@ -31,7 +33,9 @@ internal static class KeywordEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
         keywords.MapGet("/", HandleListAsync)
-            .WithSummary("Lists the keywords in registration order, one page at a time.");
+            .WithSummary(
+                "Lists the keywords in registration order, one page at a time; with search, only the ones starting "
+                + "with it, ignoring case and accents.");
         keywords.MapGet("/{id:int}", HandleFindAsync)
             .WithSummary("Finds a keyword, with its term cloud.");
         keywords.MapPost("/{id:int}/generation", HandleRequestGenerationAsync)
@@ -67,13 +71,17 @@ internal static class KeywordEndpoints
     }
 
     private static async Task<Results<Ok<KeywordPageResponse>, ValidationProblem>> HandleListAsync(
-        int? after, int? limit, IKeywordQueries queries, CancellationToken cancellationToken)
+        int? after, int? limit, string? search, IKeywordQueries queries, CancellationToken cancellationToken)
     {
         var pageSize = limit ?? DefaultPageSize;
-        if (pageSize is < 1 or > MaxPageSize)
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["limit"] = [PageSizeRule] });
+        var keyPrefix = search is null ? null : KeywordText.FoldForSearch(search);
 
-        var page = await queries.ListAsync(after, pageSize, cancellationToken);
+        var errors = new Dictionary<string, string[]>();
+        if (pageSize is < 1 or > MaxPageSize) errors["limit"] = [PageSizeRule];
+        if (keyPrefix?.Length > KeywordText.MaxLength) errors["search"] = [SearchRule];
+        if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
+
+        var page = await queries.ListAsync(after, pageSize, keyPrefix, cancellationToken);
         return TypedResults.Ok(new KeywordPageResponse([.. page.Items.Select(ToResponse)], page.NextAfterId));
     }
 

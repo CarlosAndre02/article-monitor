@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <!-- Same as the API and the Worker: in development, the API key is set once for both ends. -->
+    <UserSecretsId>ca8fc6ed-41ef-406c-aa5d-a069f6ee611c</UserSecretsId>
+  </PropertyGroup>
+
+  <!-- A client of the API only: it never reaches the core, so the interface stays apart from the logic (ADR 0002). -->
+  <ItemGroup>
+    <ProjectReference Include="..\ArticleMonitor.Contracts\ArticleMonitor.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Discord.Net.Interactions" />
+    <PackageReference Include="Discord.Net.WebSocket" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ArticleMonitor.UnitTests" />
+  </ItemGroup>
+
+</Project>

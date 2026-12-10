@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the API and its clients (the Discord bot) share: no reference, so a client never reaches the core. -->
+
+</Project>

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using ArticleMonitor.Api.Keywords.Contracts;
+using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Infrastructure.Persistence;
 

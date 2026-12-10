@@ -1,6 +1,6 @@
 # Observabilidade
 
-Como saber o que o worker e a API fizeram e por que algo deu errado. Atende o [R9](requirements.md#r9-operação).
+Como saber o que o worker, a API e o bot fizeram e por que algo deu errado. Atende o [R9](requirements.md#r9-operação).
 
 A tabela `CollectionRuns` é o registro de cada execução: status, motivo de parada, possível lacuna, contadores e o resumo dos erros. Os logs completam esse registro com o detalhe de cada artigo, página e requisição.
 
@@ -16,12 +16,12 @@ O escopo acompanha o fluxo assíncrono, então as fontes coletadas em paralelo n
 
 ### Destino
 
-[Telemetry.cs](../src/ArticleMonitor.Infrastructure/Observability/Telemetry.cs), usado pelo worker e pela API:
+[Telemetry.cs](../src/ArticleMonitor.Infrastructure/Observability/Telemetry.cs), usado pelo worker e pela API. O bot tem uma cópia igual ([Telemetry.cs](../src/ArticleMonitor.Bot/Observability/Telemetry.cs)), porque só referencia os contratos ([ADR 0013](adr/0013-bot-discord-net-e-contracts.md)):
 
 - **Console**: sempre.
 - **Coletor OTLP**: quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado. Os logs vão com os campos estruturados e os do escopo. As demais configurações seguem as variáveis padrão do OpenTelemetry, como `OTEL_EXPORTER_OTLP_PROTOCOL`.
 - Sem o endpoint, o processo roda igual, só com o console.
-- Cada processo se identifica no `service.name`: `article-monitor-worker` ou `article-monitor-api`.
+- Cada processo se identifica no `service.name`: `article-monitor-worker`, `article-monitor-api` ou `article-monitor-bot`.
 
 Em `Development`, o `appsettings.Development.json` de cada processo aponta para o Seq do `compose.yaml`. Fora dele, o endpoint vem de variável de ambiente. O OTLP é um padrão, então trocar o Seq por outro coletor muda só a configuração.
 
@@ -41,6 +41,8 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | --- | --- |
 | O que aconteceu na execução 42? | `RunId = 42` |
 | Só a API | `@Resource.service.name = 'article-monitor-api'` |
+| Interações do Discord que falharam | `@Message like 'Interaction % failed%'` |
+| API indisponível para o bot, ou chave recusada | `@Resource.service.name = 'article-monitor-bot' and @Level in ['Warning', 'Error']` |
 | Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |

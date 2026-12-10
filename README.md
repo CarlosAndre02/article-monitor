@@ -8,6 +8,7 @@
 - Docker: SQL Server 2025 Express runs through Docker Compose, and the integration tests use Testcontainers.
 - An Anthropic API key, for the term clouds with Claude Haiku 5.5. A local model through [Ollama](https://ollama.com/download) is the alternative ([ADR 0009](docs/adr/0009-provedores-do-llm.md)).
 - [Ollama](https://ollama.com/download) with `embeddinggemma`, for the relevance ([ADR 0011](docs/adr/0011-embeddinggemma-local.md)). Without it the worker still collects and generates clouds, but scoring waits for it.
+- For the bot, a Discord application with a bot user, from the [Developer Portal](https://discord.com/developers/applications), and a server to add it to. Use one application for development and another for production ([ADR 0002](docs/adr/0002-tres-processos-e-um-banco.md)).
 
 ## Setup
 
@@ -29,7 +30,17 @@ ollama pull embeddinggemma
 read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
 ```
 
-Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, the API key with `Api__Key` and the LLM key with `ANTHROPIC_API_KEY`.
+For the bot, which shares the same user-secrets: invite it to the server with the `bot` and `applications.commands` scopes (OAuth2 › URL Generator in the Developer Portal; no permission needed), turn on Developer Mode in Discord and copy the server id with a right click on the server.
+
+```bash
+read -rs TOKEN && dotnet user-secrets set "Discord:Token" "$TOKEN" --project src/ArticleMonitor.Bot; unset TOKEN
+dotnet user-secrets set "Discord:GuildId" "<server id>" --project src/ArticleMonitor.Bot
+# The bot sends the API's own key.
+dotnet user-secrets set "ArticleMonitorApi:Key" \
+  "$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api:Key = //p')" --project src/ArticleMonitor.Bot
+```
+
+Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, the API key with `Api__Key` and the LLM key with `ANTHROPIC_API_KEY`. The bot takes `Discord__Token`, `Discord__GuildId`, `ArticleMonitorApi__BaseUrl` (HTTPS, unless the API runs on the same machine) and `ArticleMonitorApi__Key`.
 
 ## How to test
 
@@ -43,9 +54,9 @@ dotnet test --project tests/ArticleMonitor.LiveTests -- --explicit only         
 
 | Suite | Covers | Needs |
 | --- | --- | --- |
-| `ArticleMonitor.UnitTests` | Domain rules, URL and score properties, architecture rules, use cases with fakes of the contracts, the text analyzer, robots.txt parsing, scheduler | Nothing |
+| `ArticleMonitor.UnitTests` | Domain rules, URL and score properties, architecture rules, use cases with fakes of the contracts, the text analyzer, robots.txt parsing, scheduler, the bot's formatting, buttons and API client | Nothing |
 | `ArticleMonitor.Sources.Tests` | Each source module's discovery and extraction on synthetic fixtures, plus the contract tests every module inherits | Nothing |
-| `ArticleMonitor.IntegrationTests` | Repositories (scores included), full collection cycles and the API on SQL Server 2025 | Docker |
+| `ArticleMonitor.IntegrationTests` | Repositories (scores included), full collection cycles and the API (keywords and search) on SQL Server 2025 | Docker |
 | `ArticleMonitor.LiveTests` | Each source module against the real site, through the real HTTP pipeline, the term cloud generator against a real LLM and the embedder against the local Ollama. Explicit: `dotnet test` skips them | Internet; `ANTHROPIC_API_KEY`, or `Llm__Provider` and `Llm__Model` set to another LLM; Ollama with `embeddinggemma` |
 
 The integration tests start their own SQL Server container (Testcontainers) and create a fresh database per test; they never touch the Docker Compose database. The first run pulls the SQL Server image, which takes a few minutes.
@@ -110,20 +121,32 @@ To run the worker with a local model, install Ollama on the machine (not in Dock
 dotnet run --project src/ArticleMonitor.Api    # http://localhost:5080
 ```
 
-Every request carries the key in the `X-Api-Key` header. Routes, rules and responses are in [docs/features/palavras-chave.md](docs/features/palavras-chave.md). In Development, the OpenAPI specification is at http://localhost:5080/openapi/v1.json, and http://localhost:5080/scalar shows it and calls the API; both open without the key, which the page asks for before a call.
+Every request carries the key in the `X-Api-Key` header. Routes, rules and responses are in [docs/features/palavras-chave.md](docs/features/palavras-chave.md) and [docs/features/busca.md](docs/features/busca.md). In Development, the OpenAPI specification is at http://localhost:5080/openapi/v1.json, and http://localhost:5080/scalar shows it and calls the API; both open without the key, which the page asks for before a call.
 
 ```bash
 KEY=$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api:Key = //p')
 curl -s -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"text":"Inflação","description":"Preços ao consumidor"}' http://localhost:5080/keywords
 curl -s -H "X-Api-Key: $KEY" 'http://localhost:5080/keywords?limit=25'
+curl -s -H "X-Api-Key: $KEY" 'http://localhost:5080/keywords?search=infla'         # by its start, ignoring accents
 curl -s -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1                       # with its term cloud
+curl -s -H "X-Api-Key: $KEY" 'http://localhost:5080/keywords/1/articles?min=0.7'    # newest first; 409 without a cloud
 curl -s -X POST -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1/generation     # generate again: 202
 curl -s -X DELETE -H "X-Api-Key: $KEY" http://localhost:5080/keywords/1
 # Body over 16 KB: 413. The in-memory tests cannot check it, because the limit is Kestrel's.
 python3 -c "print('{\"text\":\"x\",\"description\":\"' + 'a'*20000 + '\"}')" | curl -s -o /dev/null -w '%{http_code}\n' \
   -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' --data-binary @- http://localhost:5080/keywords
 ```
+
+### Bot
+
+```bash
+dotnet run --project src/ArticleMonitor.Bot    # needs the API running
+```
+
+The bot registers `/palavra` and `/buscar` in the configured server when it connects; they show up at once. `/palavra` is only for members who can manage the server, and `/buscar` for everyone. Commands, permissions and messages are in [docs/features/bot-discord.md](docs/features/bot-discord.md).
+
+To check it in the development server: `/palavra add` (twice, for the duplicate), `listar`, `nuvem` and `remover`; `/buscar` with and without `min` and its "Mais" button; a member without the permission does not see `/palavra`; with the API stopped, the bot says it did not answer.
 
 ### Logs
 
@@ -150,14 +173,16 @@ src/
     G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
   ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation, the
                                    embedding and the relevance scoring services
-  ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, API key authentication
+  ArticleMonitor.Contracts/        DTOs, the key header and the keyword limits, shared by the API and the bot
+  ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, search, API key authentication
+  ArticleMonitor.Bot/              Discord bot: /palavra and /buscar, a client of the API through the contracts
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts
   ArticleMonitor.Sources.Tests/    Contract tests every source module inherits (Contracts/), plus one folder per module
   ArticleMonitor.IntegrationTests/ Full collection cycle and the API against SQL Server (Testcontainers)
 ```
 
-Dependency rule: `Domain ← Application ← Infrastructure, Sources ← Worker` and `Infrastructure ← Api`. The Application layer never references I/O or site-specific code, and the API never references the source modules.
+Dependency rule: `Domain ← Application ← Infrastructure, Sources ← Worker`, `Infrastructure, Contracts ← Api` and `Contracts ← Bot`. The Application layer never references I/O or site-specific code, the API never references the source modules, and the bot references nothing but the contracts ([ADR 0013](docs/adr/0013-bot-discord-net-e-contracts.md)).
 
 ### Adding a news source
 

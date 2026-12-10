@@ -25,6 +25,7 @@ public class OpenApiTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(root.GetProperty("paths").TryGetProperty("/keywords", out _));
         Assert.True(root.GetProperty("paths").TryGetProperty("/keywords/{id}", out _));
+        Assert.True(root.GetProperty("paths").TryGetProperty("/keywords/{id}/articles", out _));
         Assert.Equal(
             TestApi.ApiKeyHeader,
             root.GetProperty("components").GetProperty("securitySchemes").GetProperty("ApiKey")

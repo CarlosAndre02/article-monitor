@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/ArticleMonitor.Api/ArticleMonitor.Api.csproj" />
     <Project Path="src/ArticleMonitor.Application/ArticleMonitor.Application.csproj" />
+    <Project Path="src/ArticleMonitor.Bot/ArticleMonitor.Bot.csproj" />
+    <Project Path="src/ArticleMonitor.Contracts/ArticleMonitor.Contracts.csproj" />
     <Project Path="src/ArticleMonitor.Domain/ArticleMonitor.Domain.csproj" />
     <Project Path="src/ArticleMonitor.Infrastructure/ArticleMonitor.Infrastructure.csproj" />
     <Project Path="src/ArticleMonitor.Sources/ArticleMonitor.Sources.csproj" />

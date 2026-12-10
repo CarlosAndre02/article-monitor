@@ -64,6 +64,25 @@ public class KeywordTextTests
             },
             iter: 2_000);
 
+    [Theory]
+    [InlineData(" IN\u200BFLA ", "infla")]
+    [InlineData("Inflac\u0327", "inflac")]
+    [InlineData("%_", "%_")]
+    [InlineData(" \u200B ", "")]
+    public void A_search_is_cleaned_and_folded_like_a_comparison_key(string raw, string expected) =>
+        Assert.Equal(expected, KeywordText.FoldForSearch(raw));
+
+    [Fact]
+    public void The_start_of_a_keyword_searches_the_start_of_its_comparison_key() =>
+        TypedText.Select(Gen.Int[0, 30]).Sample(
+            (raw, length) =>
+            {
+                if (!KeywordText.TryCreate(raw, out var text)) return;
+                var typed = text.Value[..Math.Min(length, text.Value.Length)];
+                Assert.StartsWith(KeywordText.FoldForSearch(typed), text.ComparisonKey, StringComparison.Ordinal);
+            },
+            iter: 2_000);
+
     private static KeywordText Create(string raw) =>
         KeywordText.TryCreate(raw, out var text) ? text : throw new ArgumentException($"Rejected: '{raw}'");
 }

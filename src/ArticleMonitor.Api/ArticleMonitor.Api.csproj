@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ArticleMonitor.Application\ArticleMonitor.Application.csproj" />
+    <ProjectReference Include="..\ArticleMonitor.Contracts\ArticleMonitor.Contracts.csproj" />
     <ProjectReference Include="..\ArticleMonitor.Infrastructure\ArticleMonitor.Infrastructure.csproj" />
   </ItemGroup>
 

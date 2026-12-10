@@ -37,6 +37,16 @@ public sealed record KeywordText
         return true;
     }
 
+    /// <summary>
+    /// Part of a keyword typed in a search, cleaned and folded like a <see cref="ComparisonKey"/>, so "infla" finds
+    /// "Inflação". Empty when nothing is left. Not validated as a keyword: "%" is a search with no match.
+    /// </summary>
+    public static string FoldForSearch(string raw)
+    {
+        ArgumentNullException.ThrowIfNull(raw);
+        return Text.FoldForComparison(Text.SanitizeTyped(raw));
+    }
+
     /// <summary>A text already accepted once, such as a stored keyword. Throws when it is not valid.</summary>
     public static KeywordText From(string value) =>
         TryCreate(value, out var text)

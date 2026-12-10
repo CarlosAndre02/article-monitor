@@ -10,12 +10,17 @@ internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueri
     private static readonly Expression<Func<Keyword, KeywordSummary>> ToSummary = keyword =>
         new KeywordSummary(keyword.Id, keyword.Text, keyword.Description, keyword.Status, keyword.RegisteredAt);
 
-    public async Task<KeywordPage> ListAsync(int? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<KeywordPage> ListAsync(
+        int? afterId, int limit, string? keyPrefix, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
         var keywords = db.Keywords.AsNoTracking();
         if (afterId is { } after) keywords = keywords.Where(keyword => keyword.Id > after);
+
+        // LIKE 'prefix%' with the wildcards in the prefix escaped: a seek on the unique index of the key.
+        if (!string.IsNullOrEmpty(keyPrefix))
+            keywords = keywords.Where(keyword => keyword.ComparisonKey.StartsWith(keyPrefix));
 
         // Keyset paging on the clustered key: reads only the rows returned, however deep the page.
         // The one row past the limit tells whether another page exists, without counting.
