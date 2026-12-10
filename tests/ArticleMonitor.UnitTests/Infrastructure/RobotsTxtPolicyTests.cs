@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ArticleMonitor.Infrastructure.Http.Robots;
 
 namespace ArticleMonitor.UnitTests.Infrastructure;
@@ -80,4 +81,23 @@ public class RobotsTxtPolicyTests
 
     [Fact]
     public void Disallow_all_blocks_every_path() => Assert.False(RobotsTxtPolicy.DisallowAll.IsAllowed("/x"));
+
+    // Regression: a 100 ms match timeout made a cold first match on a busy machine throw, failing the request (and
+    // this suite, intermittently). Time cannot be faked, so the rule's limit itself is checked.
+    [Fact]
+    public void A_rule_never_fails_for_taking_too_long() =>
+        Assert.Equal(Regex.InfiniteMatchTimeout, RobotsRule.Create("/busca/*", allow: false)!.MatchTimeout);
+
+    // Without a timeout, the non-backtracking engine is what keeps a hostile rule cheap. A backtracking one would take
+    // hours on this input (one ".*" per wildcard against a path that never matches), and the test would time out.
+    [Fact(Timeout = 10_000)]
+    public async Task A_hostile_rule_is_matched_in_linear_time()
+    {
+        var rule = RobotsRule.Create("/" + string.Concat(Enumerable.Repeat("a*", 30)) + "b$", allow: false)!;
+        var path = "/" + new string('a', 20_000);
+
+        var matches = await Task.Run(() => rule.Matches(path), TestContext.Current.CancellationToken);
+
+        Assert.False(matches);
+    }
 }

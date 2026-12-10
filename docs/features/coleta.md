@@ -169,7 +169,7 @@ Toda URL que o coletor acessa vem de fora: feeds, links das listagens e redireci
 - **Resposta 5xx ou erro de rede**: tudo é bloqueado, como manda a RFC 9309. A nova tentativa vem em 10 min, para que uma falha passageira não bloqueie o host por um dia.
 - **Grupo aplicado**: o do token do User-Agent; se não houver, o grupo `*`.
 - **Desempate**: vence a regra mais longa; empate entre Allow e Disallow, vence Allow. `*` e `$` são suportados.
-- **Segurança**: o arquivo é entrada remota, então as regras viram regex non-backtracking com timeout.
+- **Segurança**: o arquivo é entrada remota, então as regras viram regex non-backtracking, cujo custo cresce em linha com o tamanho do caminho. Elas não têm timeout: com a máquina ocupada, o primeiro match passa do prazo e lança uma exceção, e a requisição falha sem que o site tenha bloqueado nada.
 - **`Crawl-delay`**: não é lido; o rate limiter já espaça as requisições.
 
 ### Resiliência padrão

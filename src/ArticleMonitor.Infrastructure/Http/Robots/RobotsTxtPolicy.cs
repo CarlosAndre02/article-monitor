@@ -47,7 +47,10 @@ internal sealed class RobotsTxtPolicy
 
 internal sealed class RobotsRule
 {
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(100);
+    // robots.txt is remote input, and the non-backtracking engine already bounds a match by the path's length. A
+    // wall-clock timeout would add nothing but a load-dependent failure: a cold first match on a busy machine can
+    // outlast it and throw, failing the request. It is set explicitly so a process-wide default cannot apply.
+    private const RegexOptions PatternOptions = RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
 
     private readonly Regex _pattern;
 
@@ -71,10 +74,12 @@ internal sealed class RobotsRule
         var body = anchored ? path[..^1] : path;
         var regex = "^" + string.Join(".*", body.Split('*').Select(Regex.Escape)) + (anchored ? "$" : string.Empty);
 
-        // robots.txt is remote input: a non-backtracking engine and a timeout keep matching cheap.
-        var pattern = new Regex(regex, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, MatchTimeout);
+        var pattern = new Regex(regex, PatternOptions, Regex.InfiniteMatchTimeout);
         return new RobotsRule(pattern, path.Length, allow);
     }
+
+    /// <summary>How long a match may run before it throws; never, so a slow machine cannot fail a request.</summary>
+    public TimeSpan MatchTimeout => _pattern.MatchTimeout;
 
     public bool Matches(string path) => _pattern.IsMatch(path);
 }
