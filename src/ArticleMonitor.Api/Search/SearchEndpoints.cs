@@ -63,7 +63,8 @@ internal static class SearchEndpoints
     private static RelevantArticlePageResponse ToResponse(SearchResult.Found found) =>
         new(found.Keyword, [.. found.Page.Items.Select(ToResponse)], found.Page.NextBeforeId, found.MinRelevance);
 
-    private static RelevantArticleResponse ToResponse(RelevantArticle article) =>
+    /// <summary>An article as every endpoint shows it.</summary>
+    public static RelevantArticleResponse ToResponse(RelevantArticle article) =>
         new(
             article.ArticleId,
             article.Url,

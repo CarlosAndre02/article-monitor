@@ -7,7 +7,8 @@ namespace ArticleMonitor.Bot.Presentation;
 
 /// <summary>
 /// A page of <c>/buscar</c>: one embed per article, with the link, the excerpt, the relevance with its parts and
-/// where each term appeared. The lengths below keep a full page under Discord's 6,000 characters per message.
+/// where each term appeared. The lengths below keep <see cref="ResultsPerMessage"/> embeds under Discord's 6,000
+/// characters per message.
 /// </summary>
 internal static class SearchResultFormatter
 {
@@ -42,7 +43,7 @@ internal static class SearchResultFormatter
             : null;
 
         return new Reply(
-            $"**{keyword}** · relevância a partir de {threshold}", [.. page.Items.Select(ToEmbed)], more);
+            $"**{keyword}** · relevância a partir de {threshold}", [.. page.Items.Select(Article)], more);
     }
 
     /// <summary>Where each term appeared, e.g. "título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)".</summary>
@@ -55,7 +56,8 @@ internal static class SearchResultFormatter
             .Where(field => field.Terms.Count > 0)
             .Select(field => $"{field.Label}: {string.Join(", ", field.Terms)}"));
 
-    private static Embed ToEmbed(RelevantArticleResponse article)
+    /// <summary>An article as every message shows it.</summary>
+    public static Embed Article(RelevantArticleResponse article)
     {
         var embed = new EmbedBuilder()
             .WithTitle(DiscordText.Safe(article.Title, TitleMaxLength))

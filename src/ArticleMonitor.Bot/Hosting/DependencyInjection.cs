@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ArticleMonitor.Bot.Delivery;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -41,6 +42,10 @@ internal static class DependencyInjection
             provider.GetRequiredService<DiscordSocketClient>(),
             new InteractionServiceConfig { DefaultRunMode = RunMode.Async, LogLevel = LogSeverity.Info }));
         services.AddHostedService<DiscordBotService>();
+
+        services.AddSingleton<IChannelPublisher, DiscordChannelPublisher>();
+        services.AddTransient<ChannelDeliveryRun>();
+        services.AddHostedService<ChannelDeliveryService>();
 
         return services;
     }

@@ -1,3 +1,4 @@
+using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
 
 namespace ArticleMonitor.Bot.Presentation;
@@ -25,6 +26,12 @@ internal static class Messages
 
     public const string Removed = "Palavra removida, com a nuvem e a relevância.";
 
+    public const string Unlinked = "Essa palavra não envia mais artigos a um canal.";
+
+    public const string NotLinked = "Essa palavra não está ligada a um canal.";
+
+    public const string ChannelChanged = "O canal dessa palavra mudou enquanto isso. Rode o comando de novo.";
+
     public const string GenerationRequested =
         "Geração pedida. A nuvem fica pronta em instantes; veja com `/palavra nuvem`.";
 
@@ -41,6 +48,14 @@ internal static class Messages
     public static string Registered(string text) =>
         $"**{DiscordText.Safe(text, KeywordLimits.TextMaxLength)}** cadastrada. A nuvem de termos é gerada em "
         + "instantes; veja com `/palavra nuvem`.";
+
+    public static string Linked(ulong channelId, decimal minRelevance) =>
+        $"Os artigos dessa palavra a partir de {Percent.Of(minRelevance)} vão para <#{channelId}>. Primeiro chega um "
+        + $"resumo com os {ChannelLimits.DigestSize} mais relevantes já coletados; depois, cada artigo novo.";
+
+    /// <param name="permissions">Their names in Discord's settings.</param>
+    public static string MissingPermissions(ulong channelId, IEnumerable<string> permissions) =>
+        $"Não consigo enviar artigos em <#{channelId}>. Me dê, nesse canal: {string.Join(", ", permissions)}.";
 
     public static string ConfirmRemoval(string text) =>
         $"Remover **{DiscordText.Safe(text, KeywordLimits.TextMaxLength)}**? A nuvem e a relevância dos artigos "

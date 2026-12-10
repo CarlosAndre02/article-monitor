@@ -43,6 +43,7 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | Só a API | `@Resource.service.name = 'article-monitor-api'` |
 | Interações do Discord que falharam | `@Message like 'Interaction % failed%'` |
 | API indisponível para o bot, ou chave recusada | `@Resource.service.name = 'article-monitor-bot' and @Level in ['Warning', 'Error']` |
+| Artigos enviados a um canal, ou um canal pausado | `@Resource.service.name = 'article-monitor-bot' and has(ChannelId)` |
 | Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |

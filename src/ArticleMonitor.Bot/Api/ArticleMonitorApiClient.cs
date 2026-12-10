@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Contracts.Search;
 using Polly;
@@ -14,6 +15,7 @@ namespace ArticleMonitor.Bot.Api;
 internal sealed partial class ArticleMonitorApiClient(HttpClient http, ILogger<ArticleMonitorApiClient> logger)
 {
     private const string Keywords = "keywords";
+    private const string Deliveries = "channels/deliveries";
 
     public Task<ApiResult<KeywordResponse>> RegisterKeywordAsync(
         string text, string? description, CancellationToken cancellationToken) =>
@@ -67,6 +69,43 @@ internal sealed partial class ArticleMonitorApiClient(HttpClient http, ILogger<A
             ReadAsync<RelevantArticlePageResponse>,
             cancellationToken);
     }
+
+    /// <param name="minRelevance">From 0 to 1; the API's default when null.</param>
+    public Task<ApiResult<KeywordChannelResponse>> LinkChannelAsync(
+        int keywordId, ulong channelId, decimal? minRelevance, CancellationToken cancellationToken) =>
+        SendAsync(
+            () => http.PutAsJsonAsync(
+                ChannelOf(keywordId), new LinkChannelRequest(channelId, minRelevance), cancellationToken),
+            ReadAsync<KeywordChannelResponse>,
+            cancellationToken);
+
+    public Task<ApiResult<Done>> UnlinkChannelAsync(int keywordId, CancellationToken cancellationToken) =>
+        SendAsync(() => http.DeleteAsync(ChannelOf(keywordId), cancellationToken), NoContentAsync, cancellationToken);
+
+    public Task<ApiResult<ChannelDeliveryResponse[]>> ListDeliveriesAsync(CancellationToken cancellationToken) =>
+        SendAsync(
+            () => http.GetAsync(Deliveries, cancellationToken),
+            ReadAsync<ChannelDeliveryResponse[]>,
+            cancellationToken);
+
+    public Task<ApiResult<Done>> AcknowledgeDeliveryAsync(
+        ChannelDeliveryResponse delivery, CancellationToken cancellationToken) =>
+        SendAsync(
+            () => http.PostAsJsonAsync(
+                $"{ChannelOf(delivery.KeywordId)}/deliveries",
+                new AcknowledgeDeliveryRequest(delivery.ChannelId, delivery.Kind, delivery.ThroughArticleId),
+                cancellationToken),
+            NoContentAsync,
+            cancellationToken);
+
+    /// <param name="reason"><c>ChannelNotFound</c> or <c>NoPermission</c>.</param>
+    public Task<ApiResult<Done>> PauseChannelAsync(
+        int keywordId, ulong channelId, string reason, CancellationToken cancellationToken) =>
+        SendAsync(
+            () => http.PostAsJsonAsync(
+                $"{ChannelOf(keywordId)}/pause", new PauseChannelRequest(channelId, reason), cancellationToken),
+            NoContentAsync,
+            cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(
         Func<Task<HttpResponseMessage>> send,
@@ -131,6 +170,8 @@ internal sealed partial class ArticleMonitorApiClient(HttpClient http, ILogger<A
             .ToList();
         return present.Count == 0 ? string.Empty : "?" + string.Join('&', present);
     }
+
+    private static string ChannelOf(int keywordId) => $"{Keywords}/{Invariant(keywordId)}/channel";
 
     private static string Invariant(int value) => value.ToString(CultureInfo.InvariantCulture);
 

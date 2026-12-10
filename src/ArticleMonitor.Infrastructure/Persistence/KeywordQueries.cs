@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.EntityFrameworkCore;
@@ -7,9 +7,6 @@ namespace ArticleMonitor.Infrastructure.Persistence;
 
 internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueries
 {
-    private static readonly Expression<Func<Keyword, KeywordSummary>> ToSummary = keyword =>
-        new KeywordSummary(keyword.Id, keyword.Text, keyword.Description, keyword.Status, keyword.RegisteredAt);
-
     public async Task<KeywordPage> ListAsync(
         int? afterId, int limit, string? keyPrefix, CancellationToken cancellationToken)
     {
@@ -23,11 +20,28 @@ internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueri
             keywords = keywords.Where(keyword => keyword.ComparisonKey.StartsWith(keyPrefix));
 
         // Keyset paging on the clustered key: reads only the rows returned, however deep the page.
-        // The one row past the limit tells whether another page exists, without counting.
-        var rows = await keywords
-            .OrderBy(keyword => keyword.Id)
+        // The one row past the limit tells whether another page exists, without counting. The channel is a seek on
+        // its table's key, which is the keyword's.
+        var rows = await (
+                from keyword in keywords
+                join channel in db.KeywordChannels on keyword.Id equals channel.KeywordId into linked
+                from channel in linked.DefaultIfEmpty()
+                orderby keyword.Id
+                select new KeywordSummary(
+                    keyword.Id,
+                    keyword.Text,
+                    keyword.Description,
+                    keyword.Status,
+                    keyword.RegisteredAt,
+                    channel == null
+                        ? null
+                        : new KeywordChannelSummary(
+                            channel.ChannelId,
+                            channel.MinRelevance,
+                            channel.LinkedAt,
+                            channel.PausedAt,
+                            channel.PauseReason)))
             .Take(limit + 1)
-            .Select(ToSummary)
             .ToListAsync(cancellationToken);
 
         var items = rows.Take(limit).ToList();
@@ -39,15 +53,17 @@ internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueri
     {
         var keyword = await db.Keywords.AsNoTracking()
             .SingleOrDefaultAsync(keyword => keyword.Id == id, cancellationToken);
+        if (keyword is null) return null;
 
-        return keyword is null
-            ? null
-            : new KeywordDetails(
-                KeywordSummary.Of(keyword),
-                keyword.Terms,
-                keyword.GenerationAttempts,
-                keyword.FailureReason,
-                keyword.CloudModel,
-                keyword.CloudGeneratedAt);
+        var channel = await db.KeywordChannels.AsNoTracking()
+            .SingleOrDefaultAsync(channel => channel.KeywordId == id, cancellationToken);
+
+        return new KeywordDetails(
+            KeywordSummary.Of(keyword, channel is null ? null : KeywordChannelSummary.Of(channel)),
+            keyword.Terms,
+            keyword.GenerationAttempts,
+            keyword.FailureReason,
+            keyword.CloudModel,
+            keyword.CloudGeneratedAt);
     }
 }

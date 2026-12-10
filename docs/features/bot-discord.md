@@ -1,10 +1,11 @@
 # Bot do Discord
 
-O bot leva a API para o Discord, com dois comandos: `/palavra`, para cadastrar, listar, ver e remover as palavras-chave, e `/buscar`, para listar os artigos de uma palavra a partir de uma relevância. Ele é só um cliente da API: não guarda estado nem aplica regra de negócio.
+O bot leva a API para o Discord, com dois comandos: `/palavra`, para cadastrar, listar, ver e remover as palavras-chave e ligar cada uma a um canal, e `/buscar`, para listar os artigos de uma palavra a partir de uma relevância. Também envia aos canais ligados os artigos de cada palavra ([canais.md](canais.md)). Ele é só um cliente da API: não guarda estado nem aplica regra de negócio.
 
 - **Requisitos atendidos:** [R4 e R6](../requirements.md#requisitos).
 - **Decisões:** [ADR 0002](../adr/0002-tres-processos-e-um-banco.md) (processo próprio, cliente da API com chave compartilhada) e [0013](../adr/0013-bot-discord-net-e-contracts.md) (Discord.Net, e o bot referencia só o `ArticleMonitor.Contracts`).
-- **Rotas usadas:** as de [palavras-chave.md](palavras-chave.md), [nuvem-de-termos.md](nuvem-de-termos.md#5-nova-geração-pela-api) e [busca.md](busca.md).
+- **Guia de uso no Discord:** [discord.md](../discord.md) (Developer Portal, servidor, comandos e o bot fora do ar).
+- **Rotas usadas:** as de [palavras-chave.md](palavras-chave.md), [nuvem-de-termos.md](nuvem-de-termos.md#5-nova-geração-pela-api), [busca.md](busca.md) e [canais.md](canais.md).
 
 ## 1. Conexão e registro
 
@@ -38,6 +39,8 @@ Sem qualquer uma delas, ou com o endereço inseguro, o bot não sobe e diz qual 
 | `/palavra listar` | Idem | Idem |
 | `/palavra nuvem palavra` | Idem | Idem |
 | `/palavra remover palavra` | Idem | Idem |
+| `/palavra canal palavra canal min?` | Idem | Idem |
+| `/palavra canal-remover palavra` | Idem | Idem |
 | `/buscar palavra min?` | Todos os membros | No canal; as falhas só para quem pediu |
 
 ### Permissão
@@ -64,7 +67,7 @@ Sem qualquer uma delas, ou com o endereço inseguro, o bot não sobe e diz qual 
 
 ### `/palavra listar`
 
-25 por mensagem, na ordem de cadastro, com o id e o estado. O botão "Mais" mostra as próximas.
+20 por mensagem, na ordem de cadastro, com o id, o estado e o canal ligado, com o limiar ou o motivo da pausa. O botão "Mais" mostra as próximas. Com o canal, uma linha chega a cerca de 190 caracteres, e 20 cabem nos 4.096 de um embed.
 
 ### `/palavra nuvem`
 
@@ -76,6 +79,12 @@ Sem qualquer uma delas, ou com o endereço inseguro, o bot não sobe e diz qual 
 ### `/palavra remover`
 
 Pede confirmação antes, porque apaga também a nuvem e a relevância dos artigos ([Remoção](palavras-chave.md#3-remoção)). "Cancelar" não chama a API.
+
+### `/palavra canal` e `canal-remover`
+
+- `canal` liga a palavra a um canal de texto, de anúncios ou a uma thread, com `min` de 0 a 100 (%). Antes de chamar a API, o bot confere se pode ver o canal, enviar mensagens e inserir links, e diz quais permissões faltam.
+- A resposta diz o limiar aplicado e que o resumo com os 10 mais relevantes chega primeiro ([Ligação](canais.md#1-ligação)).
+- `canal-remover` desliga. Sem ligação: "Essa palavra não está ligada a um canal".
 
 ### `/buscar`
 
@@ -119,6 +128,10 @@ Pede confirmação antes, porque apaga também a nuvem e a relevância dos artig
 - **Resiliência:** a padrão do `Microsoft.Extensions.Http.Resilience`, com 5 s por tentativa e 12 s no total. `POST` e `DELETE` nunca são repetidos: um cadastro enviado duas vezes responderia `409` na segunda.
 - Todo comando é adiado (defer) antes de chamar a API. O Discord dá 3 segundos para responder e 15 minutos depois do adiamento.
 
+## 5. Envio aos canais
+
+`ChannelDeliveryService` (Bot/Delivery), um serviço em background ao lado do `DiscordBotService`. A cada minuto, conectado, ele pede à API o que cada canal deve receber, envia e confirma ([Envio](canais.md#3-envio)). Os módulos de comando não participam.
+
 ## Segurança
 
 `DiscordText` (Bot/Presentation) e `BotModule` (Bot/Commands).
@@ -132,7 +145,7 @@ Título, trecho, palavras e termos vêm das fontes ou de pessoas: são texto nã
 
 Além disso:
 
-- **Toda mensagem sai com `allowed_mentions` vazio**, pelo `BotModule`, base de todos os comandos. Um "@everyone" num título não notifica ninguém.
+- **Toda mensagem sai com `allowed_mentions` vazio**: as respostas pelo `BotModule`, base de todos os comandos, e os envios aos canais pelo `DiscordChannelPublisher`. Um "@everyone" num título não notifica ninguém.
 - O link do artigo só entra no embed se for uma URL http(s) absoluta.
 - Os limites de cada campo mantêm 5 resultados abaixo dos 6.000 caracteres que o Discord aceita por mensagem. Sem isso, o Discord recusaria a mensagem inteira.
 
@@ -145,5 +158,7 @@ Além disso:
 | Botão com `custom_id` inválido | "Esse botão não vale mais" |
 | Sem a permissão num botão do `/palavra` | "Você não tem permissão para isso." |
 | Exceção inesperada num comando | "Algo deu errado", e o erro no log |
+| Sem permissão no canal, ao ligar | As permissões que faltam |
+| A palavra ligada a outro canal enquanto isso | "O canal dessa palavra mudou enquanto isso" |
 
 Depois de um defer público, a primeira resposta tomaria o lugar da mensagem "pensando…", no canal. Por isso, numa falha, o bot apaga essa mensagem antes e responde só para quem pediu.

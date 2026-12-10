@@ -1,7 +1,9 @@
+using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Domain.Articles;
+using ArticleMonitor.Domain.Channels;
 using ArticleMonitor.Domain.Collection;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Scoring;
@@ -121,6 +123,70 @@ internal sealed class KeywordRepository(ArticleMonitorDbContext db) : IKeywordRe
             .Where(entry => ReferenceEquals(entry.Entity, keyword) || entry.Entity is KeywordTerm)
             .ToList();
         foreach (var entry in entries) entry.State = EntityState.Detached;
+    }
+}
+
+internal sealed class KeywordChannelRepository(ArticleMonitorDbContext db) : IKeywordChannelRepository
+{
+    public async Task<KeywordChannel?> FindAsync(int keywordId, CancellationToken cancellationToken) =>
+        await db.KeywordChannels.SingleOrDefaultAsync(channel => channel.KeywordId == keywordId, cancellationToken);
+
+    public async Task<AddChannelResult> TryAddAsync(KeywordChannel channel, CancellationToken cancellationToken)
+    {
+        db.KeywordChannels.Add(channel);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return AddChannelResult.Added;
+        }
+        catch (DbUpdateException exception)
+            when (SqlServerErrors.IsUniqueViolation(exception) || SqlServerErrors.IsConstraintViolation(exception))
+        {
+            db.Entry(channel).State = EntityState.Detached;
+            return SqlServerErrors.IsUniqueViolation(exception)
+                ? AddChannelResult.Duplicate
+                : AddChannelResult.KeywordNotFound;
+        }
+    }
+
+    public async Task<SaveKeywordResult> TrySaveAsync(KeywordChannel channel, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return SaveKeywordResult.Saved;
+        }
+        // The row version no longer matches, or the row is gone.
+        catch (DbUpdateConcurrencyException)
+        {
+            db.Entry(channel).State = EntityState.Detached;
+            return SaveKeywordResult.Stale;
+        }
+    }
+
+    public async Task<bool> RemoveAsync(int keywordId, CancellationToken cancellationToken) =>
+        await db.KeywordChannels
+            .Where(channel => channel.KeywordId == keywordId)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
+
+    // The last row of the clustered key.
+    public async Task<long> NewestArticleIdAsync(CancellationToken cancellationToken) =>
+        await db.Articles.MaxAsync(article => (long?)article.Id, cancellationToken) ?? 0;
+
+    public async Task<IReadOnlyList<ActiveChannel>> ListActiveAsync(CancellationToken cancellationToken)
+    {
+        var rows = await db.KeywordChannels.AsNoTracking()
+            .Where(channel => channel.PausedAt == null)
+            .Join(db.Keywords, channel => channel.KeywordId, keyword => keyword.Id, (channel, keyword) => new
+            {
+                Channel = channel,
+                keyword.Text,
+                keyword.ScoredThroughArticleId,
+            })
+            .OrderBy(row => row.Channel.KeywordId)
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(row => new ActiveChannel(row.Channel, row.Text, row.ScoredThroughArticleId))];
     }
 }
 

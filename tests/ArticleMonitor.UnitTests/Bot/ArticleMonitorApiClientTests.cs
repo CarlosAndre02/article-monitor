@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using ArticleMonitor.Bot.Api;
+using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Contracts.Search;
 using Microsoft.Extensions.Configuration;
@@ -33,6 +34,21 @@ public class ArticleMonitorApiClientTests
 
         Assert.Equal((3, "Selic", "Ready"), (found.Value.Id, found.Value.Text, found.Value.Status));
         Assert.Equal("/keywords/3", _api.Requests.Single().RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task Linking_puts_the_keywords_channel()
+    {
+        _api.Answer(
+            HttpStatusCode.OK,
+            """{"channelId":1234567890123456789,"minRelevance":0.7,"linkedAt":"2026-12-10T12:00:00Z"}""");
+
+        var linked = Assert.IsType<ApiResult<KeywordChannelResponse>.Ok>(
+            await Client().LinkChannelAsync(3, 1_234_567_890_123_456_789, 0.7m, Ct));
+
+        var request = _api.Requests.Single();
+        Assert.Equal((HttpMethod.Put, "/keywords/3/channel"), (request.Method, request.RequestUri!.AbsolutePath));
+        Assert.Equal((1_234_567_890_123_456_789UL, 0.7m), (linked.Value.ChannelId, linked.Value.MinRelevance));
     }
 
     [Theory]

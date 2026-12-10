@@ -1,3 +1,4 @@
+using ArticleMonitor.Api.Channels;
 using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Domain.Keywords;
@@ -108,7 +109,13 @@ internal static class KeywordEndpoints
         await registry.RemoveAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
 
     private static KeywordResponse ToResponse(KeywordSummary keyword) =>
-        new(keyword.Id, keyword.Text, keyword.Description, keyword.Status.ToString(), keyword.RegisteredAt);
+        new(
+            keyword.Id,
+            keyword.Text,
+            keyword.Description,
+            keyword.Status.ToString(),
+            keyword.RegisteredAt,
+            ChannelEndpoints.ToResponseOrNull(keyword.Channel));
 
     private static KeywordDetailsResponse ToResponse(KeywordDetails details) =>
         new(
@@ -121,5 +128,6 @@ internal static class KeywordEndpoints
             details.GenerationAttempts,
             details.FailureReason?.ToString(),
             details.CloudModel,
-            details.CloudGeneratedAt);
+            details.CloudGeneratedAt,
+            ChannelEndpoints.ToResponseOrNull(details.Keyword.Channel));
 }

@@ -97,5 +97,13 @@ public class RelevantArticleSearchTests
             Asked.Add((keywordId, minRelevance, beforeArticleId, limit));
             return Task.FromResult(Page);
         }
+
+        public Task<IReadOnlyList<RelevantArticle>> ListAfterAsync(
+            int keywordId, decimal minRelevance, long afterArticleId, int limit, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<RelevantArticle>> ListMostRelevantAsync(
+            int keywordId, decimal minRelevance, long throughId, int limit, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

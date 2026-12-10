@@ -1,5 +1,6 @@
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Articles;
+using ArticleMonitor.Domain.Channels;
 using ArticleMonitor.Domain.Collection;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Scoring;
@@ -22,6 +23,8 @@ public sealed class ArticleMonitorDbContext(DbContextOptions<ArticleMonitorDbCon
     public DbSet<ArticleKeywordScore> ArticleKeywordScores => Set<ArticleKeywordScore>();
 
     public DbSet<ArticleEmbedding> ArticleEmbeddings => Set<ArticleEmbedding>();
+
+    public DbSet<KeywordChannel> KeywordChannels => Set<KeywordChannel>();
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) =>
         await SaveChangesAsync(cancellationToken);

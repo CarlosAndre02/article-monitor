@@ -82,6 +82,50 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.ToTable("Articles", (string)null);
                 });
 
+            modelBuilder.Entity("ArticleMonitor.Domain.Channels.KeywordChannel", b =>
+                {
+                    b.Property<int>("KeywordId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ChannelId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("DeliveredThroughArticleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("DigestDeliveredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LinkedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("MinRelevance")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<string>("PauseReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("PausedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("StartArticleId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("KeywordId");
+
+                    b.ToTable("KeywordChannels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_KeywordChannels_MinRelevance", "[MinRelevance] >= 0 AND [MinRelevance] <= 1");
+                        });
+                });
+
             modelBuilder.Entity("ArticleMonitor.Domain.Collection.CollectionRun", b =>
                 {
                     b.Property<long>("Id")
@@ -347,6 +391,15 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("SourceId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ArticleMonitor.Domain.Channels.KeywordChannel", b =>
+                {
+                    b.HasOne("ArticleMonitor.Domain.Keywords.Keyword", null)
+                        .WithOne()
+                        .HasForeignKey("ArticleMonitor.Domain.Channels.KeywordChannel", "KeywordId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

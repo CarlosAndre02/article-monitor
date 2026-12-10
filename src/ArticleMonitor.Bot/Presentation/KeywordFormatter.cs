@@ -1,5 +1,6 @@
 using System.Globalization;
 using ArticleMonitor.Bot.Commands;
+using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
 using Discord;
 
@@ -7,11 +8,11 @@ namespace ArticleMonitor.Bot.Presentation;
 
 /// <summary>
 /// The keyword list and a keyword's term cloud. The lengths below keep a full list and a cloud of 30 terms under
-/// the 4,096 characters of an embed.
+/// the 4,096 characters of an embed: a line of the list takes up to about 190, with its channel.
 /// </summary>
 internal static class KeywordFormatter
 {
-    public const int KeywordsPerMessage = 25;
+    public const int KeywordsPerMessage = 20;
 
     private const int TermMaxLength = 80;
     private const int ModelMaxLength = 100;
@@ -34,6 +35,12 @@ internal static class KeywordFormatter
         ("Negative", "Negativos"),
     ];
 
+    private static readonly Dictionary<string, string> PauseReasons = new()
+    {
+        ["ChannelNotFound"] = "canal não encontrado",
+        ["NoPermission"] = "sem permissão no canal",
+    };
+
     private static readonly Dictionary<string, string> Failures = new()
     {
         ["InvalidResponse"] = "o modelo deu uma resposta inválida",
@@ -47,7 +54,7 @@ internal static class KeywordFormatter
         if (page.Items.Count == 0) return Reply.Of("Nenhuma palavra cadastrada. Use `/palavra add`.");
 
         var lines = page.Items.Select(keyword =>
-            $"`{keyword.Id}` **{Name(keyword.Text)}** · {Status(keyword.Status)}");
+            $"`{keyword.Id}` **{Name(keyword.Text)}** · {Status(keyword.Status)}{Channel(keyword.Channel)}");
         var more = page.NextAfter is { } after
             ? new ComponentBuilder()
                 .WithButton("Mais", CustomIds.For(CustomIds.KeywordsMore, after), ButtonStyle.Secondary)
@@ -103,6 +110,15 @@ internal static class KeywordFormatter
         var name = keyword.Status == "Ready" ? keyword.Text : $"{keyword.Text} ({Status(keyword.Status)})";
         return name.Length <= KeywordLimits.TextMaxLength ? name : name[..(KeywordLimits.TextMaxLength - 1)] + "…";
     }
+
+    // A channel mention shows the channel's current name, and pings nobody.
+    private static string Channel(KeywordChannelResponse? channel) => channel switch
+    {
+        null => string.Empty,
+        { PauseReason: { } reason } => $" · <#{channel.ChannelId}> pausado: "
+            + (PauseReasons.TryGetValue(reason, out var label) ? label : DiscordText.Safe(reason, 40)),
+        _ => $" · <#{channel.ChannelId}> a partir de {Percent.Of(channel.MinRelevance)}",
+    };
 
     private static string Generation(KeywordDetailsResponse keyword) => keyword.Status switch
     {

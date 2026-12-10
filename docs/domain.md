@@ -8,7 +8,7 @@ O modelo de domínio, compartilhado por todas as features. As regras de negócio
 
 Ela tem dois tipos de objeto:
 
-- **Entidades** (`Source`, `Article`, `CollectionRun`, `Keyword`, `ArticleKeywordScore`, `ArticleEmbedding`): têm identidade e ciclo de vida. As propriedades têm `private set` e só mudam por métodos que preservam as invariantes. Uma execução fechada não fecha de novo; a marca d'água nunca anda para trás.
+- **Entidades** (`Source`, `Article`, `CollectionRun`, `Keyword`, `ArticleKeywordScore`, `ArticleEmbedding`, `KeywordChannel`): têm identidade e ciclo de vida. As propriedades têm `private set` e só mudam por métodos que preservam as invariantes. Uma execução fechada não fecha de novo; a marca d'água nunca anda para trás.
 - **Value objects** (`SourceKey`, `CanonicalUrl`, `UrlHash`, `ArticleHeadline`, `KeywordText`, `KeywordDescription`, `KeywordTerm`, `TermCloud`, `LexicalScore`, `TermMatch`, `Embedding`, `RelevanceWeights`, `RelevanceScore`): são imutáveis, comparados por valor e validados na criação. Não existe instância inválida.
 
 | Objeto | Invariante |
@@ -32,6 +32,7 @@ Ela tem dois tipos de objeto:
 | `RelevanceWeights` | `LexicalWeight` de 0 a 1; `SimilarityLow` menor que `SimilarityHigh`, os dois de −1 a 1 |
 | `RelevanceScore` | Criado só por `RelevanceScorer.Compose`; relevância e parte semântica de 0 a 1, com 2 casas; no mínimo 0,80 com a palavra no título ou no lead; gravável quando o `LexicalScore` é |
 | `ArticleKeywordScore` | Criado só por `ArticleKeywordScore.Record`, com um `RelevanceScore` gravável; um por par artigo × palavra |
+| `KeywordChannel` | Criado só por `KeywordChannel.Link`; um por palavra; canal diferente de 0; limiar de 0 a 1; começa no artigo mais recente, com o resumo a enviar; o resumo é devido quando a palavra foi pontuada até o começo, e registrado uma vez; os novos só depois do resumo; a posição de entrega nunca volta; pausado, nada é devido; ligar de novo retoma, e num canal diferente recomeça com outro resumo (ver [Canais por palavra](features/canais.md)) |
 
 As duas formas de criação têm papéis diferentes:
 

@@ -16,6 +16,28 @@ public interface IRelevantArticleQueries
         long? beforeArticleId,
         int limit,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Up to <paramref name="limit"/> articles of the keyword with a relevance of at least
+    /// <paramref name="minRelevance"/>, after <paramref name="afterArticleId"/>, oldest first.
+    /// </summary>
+    Task<IReadOnlyList<RelevantArticle>> ListAfterAsync(
+        int keywordId,
+        decimal minRelevance,
+        long afterArticleId,
+        int limit,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The <paramref name="limit"/> most relevant articles of the keyword with a relevance of at least
+    /// <paramref name="minRelevance"/>, up to <paramref name="throughArticleId"/>; the newest first on a tie.
+    /// </summary>
+    Task<IReadOnlyList<RelevantArticle>> ListMostRelevantAsync(
+        int keywordId,
+        decimal minRelevance,
+        long throughArticleId,
+        int limit,
+        CancellationToken cancellationToken);
 }
 
 /// <param name="Excerpt">The start of the lead, by <see cref="ArticleExcerpt.From"/>.</param>

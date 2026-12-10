@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Domain.Keywords;
 
 namespace ArticleMonitor.Application.Keywords;
@@ -16,17 +17,19 @@ public interface IKeywordQueries
     Task<KeywordDetails?> FindAsync(int id, CancellationToken cancellationToken);
 }
 
+/// <param name="Channel">Where its articles are sent; null when nowhere.</param>
 public sealed record KeywordSummary(
     int Id,
     string Text,
     string? Description,
     KeywordStatus Status,
-    DateTimeOffset RegisteredAt)
+    DateTimeOffset RegisteredAt,
+    KeywordChannelSummary? Channel = null)
 {
-    public static KeywordSummary Of(Keyword keyword)
+    public static KeywordSummary Of(Keyword keyword, KeywordChannelSummary? channel = null)
     {
         ArgumentNullException.ThrowIfNull(keyword);
-        return new(keyword.Id, keyword.Text, keyword.Description, keyword.Status, keyword.RegisteredAt);
+        return new(keyword.Id, keyword.Text, keyword.Description, keyword.Status, keyword.RegisteredAt, channel);
     }
 }
 

@@ -42,6 +42,7 @@ A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a
 `KeywordEndpoints` (API) e `IKeywordQueries` (Application), implementado por `KeywordQueries` (Infrastructure).
 
 - **Listagem** (`GET /keywords?limit=&after=`): ordem de cadastro, de 1 a 100 por página, 25 por padrão. A resposta traz `nextAfter`, que é passado como `after` para ler a próxima página, e vem nulo na última.
+- Cada palavra traz o canal a que está ligada (`channel`), ou nulo ([Canais por palavra](canais.md#1-ligação)).
 - A paginação é por chave (keyset, `Id > after`), e não por offset. Por isso, o custo de uma página não cresce com a profundidade, e uma palavra cadastrada ou removida durante a leitura não faz outra pular nem se repetir.
 - **Busca por prefixo** (`search=`): lista só as palavras que começam com o texto, sem diferença de acento ou caixa ("infla" acha "Inflação"). É o que o autocomplete do bot usa.
   - O texto passa pela mesma limpeza e pela mesma chave de comparação da palavra (`KeywordText.FoldForSearch`), e a busca compara o começo da `ComparisonKey`. Por isso, a consulta usa o índice único da chave.
@@ -53,7 +54,7 @@ A palavra é gravada como `Pending`, devida para geração desde o cadastro, e a
 
 `DELETE /keywords/{id}`. `KeywordRegistry` (Application) e `KeywordRepository` (Infrastructure).
 
-- Remove a palavra e **tudo o que foi gerado a partir dela**: nuvem de termos, relevância dos artigos e feedback 👍/👎. Toda tabela derivada da palavra referencia `Keywords` com `ON DELETE CASCADE`, então a remoção é uma única instrução, atômica, e não deixa registros órfãos.
+- Remove a palavra e **tudo o que foi gerado a partir dela**: nuvem de termos, relevância dos artigos, a ligação com um canal e o feedback 👍/👎. Toda tabela derivada da palavra referencia `Keywords` com `ON DELETE CASCADE`, então a remoção é uma única instrução, atômica, e não deixa registros órfãos.
 - O feedback removido deixa de servir para recalibrar pesos e limiar ([R7](../requirements.md#r7-feedback)).
 - Os artigos que eram relevantes só por aquela palavra voltam à regra comum de retenção ([R8](../requirements.md#r8-retenção)).
 - Responde `204`, ou `404` quando a palavra não existe. Depois da remoção, a mesma palavra pode ser cadastrada de novo, e começa do zero.

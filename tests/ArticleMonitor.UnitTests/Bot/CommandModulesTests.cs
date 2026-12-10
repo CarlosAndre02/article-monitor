@@ -17,7 +17,10 @@ public class CommandModulesTests
         using var interactions = await LoadAsync();
 
         Assert.Equal(
-            ["buscar", "palavra add", "palavra listar", "palavra nuvem", "palavra remover"],
+            [
+                "buscar", "palavra add", "palavra canal", "palavra canal-remover", "palavra listar", "palavra nuvem",
+                "palavra remover",
+            ],
             interactions.SlashCommands
                 .Select(command => command.Module.IsSlashGroup
                     ? $"{command.Module.SlashGroupName} {command.Name}"

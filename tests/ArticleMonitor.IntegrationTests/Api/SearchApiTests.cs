@@ -3,24 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Contracts.Search;
-using ArticleMonitor.Domain.Articles;
-using ArticleMonitor.Domain.Keywords;
-using ArticleMonitor.Domain.Sources;
-using ArticleMonitor.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using static ArticleMonitor.IntegrationTests.Api.ApiData;
 
 namespace ArticleMonitor.IntegrationTests.Api;
 
 public class SearchApiTests(SqlServerFixture sql)
 {
-    private const string Keywords = "/keywords";
-    private const string SourceName = "fake";
-
-    // The stored explanation: "Selic" once in the title and twice in the body.
-    private const string Matches = """[{"Term":"Selic","Title":1,"Lead":0,"Body":2}]""";
-
-    private static readonly DateTimeOffset Now = new(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -116,7 +104,7 @@ public class SearchApiTests(SqlServerFixture sql)
     {
         await using var api = await TestApi.StartAsync(sql, Ct);
 
-        var response = await api.Client.GetAsync($"{Keywords}/42/articles", Ct);
+        var response = await api.Client.GetAsync($"{KeywordsRoute}/42/articles", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -127,7 +115,7 @@ public class SearchApiTests(SqlServerFixture sql)
         await using var api = await TestApi.StartAsync(sql, Ct);
         var created = await (await RegisterAsync(api, "Selic")).Content.ReadFromJsonAsync<KeywordResponse>(Ct);
 
-        var response = await api.Client.GetAsync($"{Keywords}/{created!.Id}/articles", Ct);
+        var response = await api.Client.GetAsync($"{KeywordsRoute}/{created!.Id}/articles", Ct);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -143,7 +131,7 @@ public class SearchApiTests(SqlServerFixture sql)
         await using var api = await TestApi.StartAsync(sql, Ct);
         var keywordId = await AddReadyKeywordAsync(api, "Selic");
 
-        var response = await api.Client.GetAsync($"{Keywords}/{keywordId}/articles{query}", Ct);
+        var response = await api.Client.GetAsync($"{KeywordsRoute}/{keywordId}/articles{query}", Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await ErrorsAsync(response)).TryGetProperty(field, out _));
@@ -156,7 +144,7 @@ public class SearchApiTests(SqlServerFixture sql)
         var keywordId = await AddReadyKeywordAsync(api, "Selic");
         using var client = api.CreateClient(apiKey: null);
 
-        var response = await client.GetAsync($"{Keywords}/{keywordId}/articles", Ct);
+        var response = await client.GetAsync($"{KeywordsRoute}/{keywordId}/articles", Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -174,7 +162,7 @@ public class SearchApiTests(SqlServerFixture sql)
         foreach (var text in new[] { "Inflação", "Selic", "Índice" }) await RegisterAsync(api, text);
 
         var page = await api.Client.GetFromJsonAsync<KeywordPageResponse>(
-            $"{Keywords}?search={Uri.EscapeDataString(search)}", Ct);
+            $"{KeywordsRoute}?search={Uri.EscapeDataString(search)}", Ct);
 
         Assert.Equal(found, page!.Items.Select(keyword => keyword.Text));
     }
@@ -184,72 +172,15 @@ public class SearchApiTests(SqlServerFixture sql)
     {
         await using var api = await TestApi.StartAsync(sql, Ct);
 
-        var response = await api.Client.GetAsync($"{Keywords}?search={new string('a', 101)}", Ct);
+        var response = await api.Client.GetAsync($"{KeywordsRoute}?search={new string('a', 101)}", Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await ErrorsAsync(response)).TryGetProperty("search", out _));
     }
 
-    private static async Task<int> AddReadyKeywordAsync(TestApi api, string text)
-    {
-        var created = await (await RegisterAsync(api, text)).Content.ReadFromJsonAsync<KeywordResponse>(Ct);
-        await api.WithDbAsync(async db =>
-        {
-            var keywords = new KeywordRepository(db);
-            var keyword = (await keywords.FindAsync(created!.Id, Ct))!;
-            keyword.TryBeginAttempt(Now);
-            Assert.True(TermCloud.TryCreate(
-                keyword.ToText(), [new("juros", TermKind.Related, 0.6m)], out var cloud));
-            keyword.CompleteGeneration(cloud, "fake/model", Now);
-            return await keywords.TrySaveAsync(keyword, Ct);
-        });
-        return created!.Id;
-    }
-
-    /// <summary>
-    /// One article per relevance, in id order, from a new source, each scored for the keyword with a lexical 0.60, a
-    /// semantic 0.90 and <see cref="Matches"/>. Called once per test.
-    /// </summary>
-    private static Task<long[]> AddScoredArticlesAsync(TestApi api, int keywordId, params decimal[] relevances) =>
-        api.WithDbAsync(async db =>
-        {
-            var source = Source.Register(SourceKey.From(SourceName));
-            db.Sources.Add(source);
-            await db.SaveChangesAsync(Ct);
-
-            var ids = new List<long>();
-            foreach (var relevance in relevances)
-            {
-                var article = NewArticle(source.Id, ids.Count);
-                db.Articles.Add(article);
-                await db.SaveChangesAsync(Ct);
-                ids.Add(article.Id);
-
-                await db.Database.ExecuteSqlAsync(
-                    $"""
-                    INSERT INTO ArticleKeywordScores (KeywordId, ArticleId, Relevance, Lexical, Semantic, Matches)
-                    VALUES ({keywordId}, {article.Id}, {relevance}, 0.60, 0.90, {Matches})
-                    """,
-                    Ct);
-            }
-
-            return ids.ToArray();
-        });
-
-    private static Article NewArticle(int sourceId, int index)
-    {
-        var lead = $"Lead {index}: " + string.Concat(Enumerable.Repeat("juros altos, ", 30));
-        ArticleHeadline.TryCreate($"Título {index}", lead, Now.AddMinutes(-1), out var headline);
-        CanonicalUrl.TryCreate($"https://news.example/{index}", out var url);
-        return Article.Collect(sourceId, url!, headline!, "pt-BR", $"Texto {index}.", Now);
-    }
-
-    private static Task<HttpResponseMessage> RegisterAsync(TestApi api, string text) =>
-        api.Client.PostAsJsonAsync(Keywords, new RegisterKeywordRequest(text, null), Ct);
-
     private static async Task<RelevantArticlePageResponse> SearchAsync(TestApi api, int keywordId, string query) =>
         (await api.Client.GetFromJsonAsync<RelevantArticlePageResponse>(
-            $"{Keywords}/{keywordId}/articles{query}", Ct))!;
+            $"{KeywordsRoute}/{keywordId}/articles{query}", Ct))!;
 
     private static async Task<JsonElement> ErrorsAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors");

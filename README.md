@@ -30,7 +30,7 @@ ollama pull embeddinggemma
 read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
 ```
 
-For the bot, which shares the same user-secrets: invite it to the server with the `bot` and `applications.commands` scopes (OAuth2 › URL Generator in the Developer Portal; no permission needed), turn on Developer Mode in Discord and copy the server id with a right click on the server.
+For the bot, which shares the same user-secrets: invite it to the server with the `bot` and `applications.commands` scopes and the View Channels, Send Messages, Send Messages in Threads and Embed Links permissions (OAuth2 › URL Generator in the Developer Portal; the permissions are for the channels that receive articles), turn on Developer Mode in Discord and copy the server id with a right click on the server.
 
 ```bash
 read -rs TOKEN && dotnet user-secrets set "Discord:Token" "$TOKEN" --project src/ArticleMonitor.Bot; unset TOKEN
@@ -121,7 +121,7 @@ To run the worker with a local model, install Ollama on the machine (not in Dock
 dotnet run --project src/ArticleMonitor.Api    # http://localhost:5080
 ```
 
-Every request carries the key in the `X-Api-Key` header. Routes, rules and responses are in [docs/features/palavras-chave.md](docs/features/palavras-chave.md) and [docs/features/busca.md](docs/features/busca.md). In Development, the OpenAPI specification is at http://localhost:5080/openapi/v1.json, and http://localhost:5080/scalar shows it and calls the API; both open without the key, which the page asks for before a call.
+Every request carries the key in the `X-Api-Key` header. Routes, rules and responses are in [docs/features/palavras-chave.md](docs/features/palavras-chave.md), [docs/features/busca.md](docs/features/busca.md) and [docs/features/canais.md](docs/features/canais.md). In Development, the OpenAPI specification is at http://localhost:5080/openapi/v1.json, and http://localhost:5080/scalar shows it and calls the API; both open without the key, which the page asks for before a call.
 
 ```bash
 KEY=$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api:Key = //p')
@@ -144,9 +144,9 @@ python3 -c "print('{\"text\":\"x\",\"description\":\"' + 'a'*20000 + '\"}')" | c
 dotnet run --project src/ArticleMonitor.Bot    # needs the API running
 ```
 
-The bot registers `/palavra` and `/buscar` in the configured server when it connects; they show up at once. `/palavra` is only for members who can manage the server, and `/buscar` for everyone. Commands, permissions and messages are in [docs/features/bot-discord.md](docs/features/bot-discord.md).
+The bot registers `/palavra` and `/buscar` in the configured server when it connects; they show up at once. `/palavra` is only for members who can manage the server, and `/buscar` for everyone. Every minute it also sends each linked channel its new articles. Commands, permissions and messages are in [docs/features/bot-discord.md](docs/features/bot-discord.md). Developer Portal, server setup, every command and what happens while the bot is off: [docs/discord.md](docs/discord.md).
 
-To check it in the development server: `/palavra add` (twice, for the duplicate), `listar`, `nuvem` and `remover`; `/buscar` with and without `min` and its "Mais" button; a member without the permission does not see `/palavra`; with the API stopped, the bot says it did not answer.
+To check it in the development server: `/palavra add` (twice, for the duplicate), `listar`, `nuvem` and `remover`; `/buscar` with and without `min` and its "Mais" button; a member without the permission does not see `/palavra`; with the API stopped, the bot says it did not answer. For the channels: `/palavra canal` on a channel the bot cannot write to (it names the missing permissions), then on one it can (the digest arrives within a minute, and `listar` shows the channel); delete that channel and `listar` shows it paused; `canal-remover` stops it. Channels and deliveries are in [docs/features/canais.md](docs/features/canais.md).
 
 ### Logs
 

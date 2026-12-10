@@ -1,5 +1,6 @@
 using ArticleMonitor.Bot.Api;
 using ArticleMonitor.Bot.Presentation;
+using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
 using Discord;
 using Discord.Interactions;
@@ -7,13 +8,15 @@ using Discord.Interactions;
 namespace ArticleMonitor.Bot.Commands;
 
 /// <summary>
-/// <c>/palavra</c>: registers, lists, shows and removes keywords. Only for who can manage the server, and answered
-/// only to who asked. The buttons check the permission again, because Discord applies it to commands only.
+/// <c>/palavra</c>: registers, lists, shows and removes keywords, and links each to the channel its articles are sent
+/// to. Only for who can manage the server, and answered only to who asked. The buttons check the permission again,
+/// because Discord applies it to commands only.
 /// </summary>
-[Group("palavra", "Cadastra, lista, mostra e remove as palavras-chave")]
+[Group("palavra", "Cadastra, lista, mostra e remove as palavras-chave e liga cada uma a um canal")]
 [DefaultMemberPermissions(GuildPermission.ManageGuild)]
 internal sealed class KeywordModule(ArticleMonitorApiClient api) : BotModule
 {
+
     [SlashCommand("add", "Cadastra uma palavra-chave; a nuvem de termos é gerada em seguida")]
     public async Task HandleAddAsync(
         [Summary("texto", "A palavra ou expressão, como em \"Selic\"")]
@@ -154,6 +157,68 @@ internal sealed class KeywordModule(ArticleMonitorApiClient api) : BotModule
     {
         await DeferAsync();
         await EditAsync(Messages.RemovalCancelled, components: null);
+    }
+
+    [SlashCommand("canal", "Envia a um canal os artigos de uma palavra-chave, a partir de uma relevância")]
+    public async Task HandleLinkAsync(
+        [Summary("palavra", "A palavra-chave"), Autocomplete(typeof(KeywordAutocomplete))] int keywordId,
+        [Summary("canal", "O canal ou a thread que recebe os artigos")]
+        [ChannelTypes(
+            ChannelType.Text,
+            ChannelType.News,
+            ChannelType.PublicThread,
+            ChannelType.PrivateThread,
+            ChannelType.NewsThread)]
+        IGuildChannel channel,
+        [Summary("min", "Relevância mínima, de 0 a 100; sem ela, vale o padrão")] [MinValue(0)] [MaxValue(100)]
+        int? minPercent = null)
+    {
+        await DeferPrivatelyAsync();
+
+        // Checked here, where it can be fixed at once; a permission lost later pauses the channel.
+        if (ChannelAccess.PermissionSource(channel, Context.Guild) is { } source)
+        {
+            var missing = ChannelAccess.Missing(
+                Context.Guild.CurrentUser.GetPermissions(source), channel is IThreadChannel);
+            if (missing.Count > 0)
+            {
+                await FailAsync(Messages.MissingPermissions(channel.Id, missing));
+                return;
+            }
+        }
+
+        var minRelevance = minPercent is { } percent ? Percent.ToShare(percent) : (decimal?)null;
+        switch (await api.LinkChannelAsync(keywordId, channel.Id, minRelevance, CancellationToken.None))
+        {
+            case ApiResult<KeywordChannelResponse>.Ok linked:
+                var message = Messages.Linked(linked.Value.ChannelId, linked.Value.MinRelevance);
+                await SendAsync(Reply.Of(message), ephemeral: true);
+                break;
+            case ApiResult<KeywordChannelResponse>.NotFound:
+                await FailAsync(Messages.KeywordNotFound);
+                break;
+            case ApiResult<KeywordChannelResponse>.Conflict:
+                await FailAsync(Messages.ChannelChanged);
+                break;
+            default:
+                await FailAsync(Messages.ApiUnavailable);
+                break;
+        }
+    }
+
+    [SlashCommand("canal-remover", "Para de enviar a um canal os artigos de uma palavra-chave")]
+    public async Task HandleUnlinkAsync(
+        [Summary("palavra", "A palavra-chave"), Autocomplete(typeof(KeywordAutocomplete))] int keywordId)
+    {
+        await DeferPrivatelyAsync();
+
+        var message = await api.UnlinkChannelAsync(keywordId, CancellationToken.None) switch
+        {
+            ApiResult<Done>.Ok => Messages.Unlinked,
+            ApiResult<Done>.NotFound => Messages.NotLinked,
+            _ => Messages.ApiUnavailable,
+        };
+        await SendAsync(Reply.Of(message), ephemeral: true);
     }
 
     private Task<ApiResult<KeywordPageResponse>> ListAsync(int? after) =>

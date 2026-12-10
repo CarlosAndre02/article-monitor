@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Extraction;
@@ -59,6 +60,22 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddScoped<RelevantArticleSearch>();
+        return services;
+    }
+
+    /// <summary>
+    /// The channels each keyword's articles are sent to, by the API. Needs the <c>Channels</c> configuration.
+    /// </summary>
+    public static IServiceCollection AddKeywordChannels(this IServiceCollection services)
+    {
+        services.AddOptions<ChannelOptions>()
+            .BindConfiguration(ChannelOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ChannelLinks>();
+        services.AddScoped<ChannelDelivery>();
         return services;
     }
 

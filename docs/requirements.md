@@ -9,7 +9,7 @@ Acompanhar notícias sobre temas de interesse exige ler vários portais várias 
 ## Uso
 
 - Uso pessoal, com volume estimado de ~1.000 artigos por dia.
-- Os resultados são consultados sob demanda, por slash commands.
+- Os artigos relevantes chegam sozinhos ao canal de cada palavra, e também podem ser consultados sob demanda, por slash commands.
 - Roda local ou na nuvem sem mudança de código.
 
 ## Fora do escopo
@@ -73,6 +73,8 @@ Critérios de aceite:
 | `/palavra listar` | Lista as palavras cadastradas |
 | `/palavra remover` | Remove uma palavra, com sua nuvem, relevância e feedback |
 | `/palavra nuvem` | Mostra os termos e pesos da nuvem e pede uma nova geração quando ela falhou |
+| `/palavra canal <palavra> <canal> min:<relevância>` | Liga a palavra a um canal, que passa a receber os artigos dela a partir do limiar. Sem `min`, vale o limiar padrão dos canais |
+| `/palavra canal-remover <palavra>` | Para de enviar os artigos da palavra |
 | `/buscar <palavra> min:<relevância>` | Lista os artigos a partir do limiar, mais recentes primeiro. Sem `min`, vale o limiar padrão |
 
 Critérios de aceite:
@@ -80,6 +82,13 @@ Critérios de aceite:
 - Os comandos funcionam sem o intent privilegiado de Message Content.
 - Os nomes dos comandos não conflitam com os de outros bots no mesmo servidor. O Discord separa os comandos de cada bot, e dois `/buscar` aparecem lado a lado, cada um com o ícone do seu bot.
 - Título e trecho vêm das fontes sem tratamento, então são texto não confiável. Antes de exibidos, o markdown é escapado e os caracteres de controle e de direção de texto (bidi) são removidos, e as mensagens saem com `allowed_mentions` vazio. Sem isso, uma matéria poderia mencionar `@everyone`, esconder um link atrás de outro texto ou embaralhar a mensagem.
+
+Critérios de aceite do envio aos canais:
+- Uma palavra vai para no máximo um canal; um canal pode receber várias palavras. Os canais são criados por quem administra o servidor, e o bot só os liga.
+- Ao ligar, o canal recebe um resumo com os 10 mais relevantes já coletados, a partir do limiar. Depois, cada artigo novo, sem esperar alguém consultar.
+- Nenhum artigo a partir do limiar fica sem ser enviado. Um artigo pode chegar duas vezes se o bot cair no meio de um envio.
+- Mudar o limiar não reenvia o que já foi; ligar a palavra a outro canal começa do zero, com um resumo novo.
+- Um canal apagado ou sem permissão deixa de receber, com o motivo visível no `/palavra listar`, até a palavra ser ligada de novo.
 
 O Discord foi escolhido porque canais e threads organizam o histórico por tema, e slash commands e embeds cobrem a interação. O Telegram não tem canais para essa organização. No WhatsApp, a API oficial é voltada a empresas, e as bibliotecas não oficiais arriscam banimento.
 

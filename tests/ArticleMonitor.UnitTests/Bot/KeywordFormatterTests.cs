@@ -23,6 +23,34 @@ public class KeywordFormatterTests
     }
 
     [Fact]
+    public void The_list_shows_where_each_keyword_is_sent()
+    {
+        var reply = KeywordFormatter.List(new(
+            [
+                Keyword(3, "Selic", "Ready") with { Channel = new(42, 0.7m, GeneratedAt, null, null) },
+                Keyword(4, "IPCA", "Ready") with { Channel = new(43, 0.8m, GeneratedAt, GeneratedAt, "NoPermission") },
+            ],
+            null));
+
+        Assert.Equal(
+            "`3` **Selic** · pronta · <#42> a partir de 70%\n"
+            + "`4` **IPCA** · pronta · <#43> pausado: sem permissão no canal",
+            Assert.Single(reply.Embeds).Description);
+    }
+
+    [Fact]
+    public void A_full_list_of_the_longest_keywords_fits_in_an_embed()
+    {
+        var longest = Keyword(int.MaxValue, new string('*', 100), "Pending") with
+        {
+            Channel = new(ulong.MaxValue, 1m, GeneratedAt, GeneratedAt, "ChannelNotFound"),
+        };
+        var page = new KeywordPageResponse([.. Enumerable.Repeat(longest, KeywordFormatter.KeywordsPerMessage)], 1);
+
+        Assert.True(Assert.Single(KeywordFormatter.List(page).Embeds).Description.Length <= MaxDescriptionLength);
+    }
+
+    [Fact]
     public void A_list_with_more_keywords_has_a_button_for_the_next_page()
     {
         var reply = KeywordFormatter.List(new([Keyword(3, "Selic", "Ready")], 3));
