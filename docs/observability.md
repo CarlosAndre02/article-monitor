@@ -27,6 +27,10 @@ Em `Development`, o `appsettings.Development.json` de cada processo aponta para 
 
 Se o coletor estiver fora do ar, os logs que iriam para ele se perdem, sem afetar a coleta.
 
+## Alertas
+
+O que pede ação chega ao canal `#ops` do Discord, postado pelo worker num webhook: coleta com falha ou lacuna, conteúdo degradado, nuvem que esgotou as tentativas, embedding parado e a volta dele. Os eventos, a mensagem e o que nunca entra nela estão em [operacao.md](features/operacao.md). Sem webhook configurado, os mesmos eventos ficam só nos logs abaixo.
+
 ## Seq
 
 Sobe com o `docker compose up -d`, em `127.0.0.1:5341`.
@@ -44,6 +48,7 @@ Consultas úteis, combinadas com o filtro de nível da interface:
 | Interações do Discord que falharam | `@Message like 'Interaction % failed%'` |
 | API indisponível para o bot, ou chave recusada | `@Resource.service.name = 'article-monitor-bot' and @Level in ['Warning', 'Error']` |
 | Artigos enviados a um canal, ou um canal pausado | `@Resource.service.name = 'article-monitor-bot' and has(ChannelId)` |
+| Alertas enviados ao `#ops`, ou que não saíram | `@Message like 'Alert %'` |
 | Cadastros e remoções de uma palavra | `KeywordId = 7` |
 | Tudo de uma fonte | `Source = 'g1'` |
 | Extrações lentas | `@Message like 'Extractor % took %'` |

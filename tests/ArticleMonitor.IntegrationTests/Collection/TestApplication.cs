@@ -4,6 +4,7 @@ using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Infrastructure.Alerts;
 using ArticleMonitor.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -56,6 +57,7 @@ internal sealed class TestApplication : IAsyncDisposable
             .AddSingleton<TimeProvider>(clock)
             .AddCollection()
             .AddInfrastructure(configuration)
+            .AddOpsAlerts()
             .AddSingleton<ISourceModule>(module)
             .AddSingleton<IPageFetcher, FakePages>()
             .AddSingleton<IFallbackContentExtractor, NoFallback>()

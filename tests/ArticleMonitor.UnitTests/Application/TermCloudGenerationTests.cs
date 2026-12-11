@@ -1,4 +1,5 @@
 using ArticleMonitor.Application.Keywords;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public class TermCloudGenerationTests
     private readonly InMemoryKeywordRepository _keywords = new();
     private readonly FakeTermCloudGenerator _generator = new();
     private readonly RecordingLogger<TermCloudGeneration> _logger = new();
+    private readonly RecordingOpsAlerts _alerts = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -83,6 +85,7 @@ public class TermCloudGenerationTests
         Assert.Equal(GenerationFailure.ProviderUnavailable, inflation.FailureReason);
         Assert.Equal(Now.AddMinutes(2), inflation.NextAttemptAt);
         Assert.Equal(KeywordStatus.Ready, selic.Status);
+        Assert.Empty(_alerts.Sent);
     }
 
     [Fact]
@@ -128,6 +131,9 @@ public class TermCloudGenerationTests
 
         Assert.Equal(KeywordStatus.Failed, keyword.Status);
         Assert.Equal(Keyword.MaxGenerationAttempts, _generator.Asked.Count);
+        Assert.Equal(
+            new KeywordFailedAlert(keyword.Id, "Inflação", GenerationFailure.Timeout, Keyword.MaxGenerationAttempts),
+            Assert.Single(_alerts.Sent));
     }
 
     [Fact]
@@ -175,6 +181,7 @@ public class TermCloudGenerationTests
 
         Assert.Equal(["Selic"], _generator.Asked);
         Assert.Equal((KeywordStatus.Failed, GenerationFailure.Unexpected), (keyword.Status, keyword.FailureReason));
+        Assert.Equal(keyword.Id, Assert.IsType<KeywordFailedAlert>(Assert.Single(_alerts.Sent)).KeywordId);
     }
 
     private Keyword Register(string text, DateTimeOffset? registeredAt = null) =>
@@ -187,6 +194,6 @@ public class TermCloudGenerationTests
             .BuildServiceProvider();
 
         return new TermCloudGeneration(
-            services.GetRequiredService<IServiceScopeFactory>(), _generator, _clock, _logger);
+            services.GetRequiredService<IServiceScopeFactory>(), _generator, _clock, _alerts, _logger);
     }
 }

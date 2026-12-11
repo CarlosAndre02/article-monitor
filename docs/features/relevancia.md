@@ -109,7 +109,7 @@ A explicação do score lexical ganha as duas partes. Exemplo: `relevância 71% 
 
 - Uma falha encerra a passada sem gravar nada do lote e registra um `Warning` com o motivo, o tamanho do lote e o tempo. Nada é pulado: a próxima passada recomeça do que falta.
 - **Espera:** depois de uma passada com falha, o worker espera 30 s, depois 1, 2, 4 e 8 minutos, com teto de 10. Volta a 30 s na primeira passada sem falha, com um log de recuperação.
-- **Alerta:** a partir da 5ª falha seguida, cerca de 8 minutos com o Ollama fora do ar, o log sobe para `Error`, porque o score dos artigos e palavras novos está parado.
+- **Alerta:** a partir da 5ª falha seguida, cerca de 8 minutos com o Ollama fora do ar, o log sobe para `Error`, porque o score dos artigos e palavras novos está parado. Na 5ª falha sai um [alerta](operacao.md#1-alertas), uma vez só, e outro na primeira passada que volta a funcionar.
 - Uma exceção inesperada é registrada como `Error`, conta como falha e não derruba o worker.
 - **O resto do worker não depende do embedding.** A coleta e a nuvem seguem. O score continua com o que já tem embedding e espera pelo restante.
 

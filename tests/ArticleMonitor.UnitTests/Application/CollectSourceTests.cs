@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Extraction;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
@@ -21,6 +22,7 @@ public class CollectSourceTests
     private readonly InMemoryCollectionRunRepository _runs = new();
     private readonly FakePageFetcher _pages = new();
     private readonly RecordingLogger<CollectSource> _logger = new();
+    private readonly RecordingOpsAlerts _alerts = new();
     private readonly CollectionOptions _options = new() { KnownStreakToStop = 3 };
     private IFallbackContentExtractor _fallback = new PrefixExtractor("fallback:");
 
@@ -42,6 +44,7 @@ public class CollectSourceTests
         Assert.Equal(Now.AddHours(-1), source.Watermark);
         Assert.Equal(Now, source.LastCompletedRunStartedAt);
         Assert.Equal("next-state", source.DiscoveryState);
+        Assert.Empty(_alerts.Sent);
     }
 
     [Fact]
@@ -185,6 +188,17 @@ public class CollectSourceTests
     }
 
     [Fact]
+    public async Task A_failed_run_raises_an_alert_with_its_counters()
+    {
+        var module = Module([], failures: ["Feed Política: timeout", "Feed Economia: timeout"]);
+
+        var run = await CreateUseCase().ExecuteAsync(NewSource(), module, RunTrigger.Scheduled, Ct);
+
+        var alert = Assert.IsType<CollectionRunAlert>(Assert.Single(_alerts.Sent));
+        Assert.Equal(new CollectionRunAlert("fake", run.Id, RunStatus.Failed, false, false, 0, 0, 2, 0, 0, 0), alert);
+    }
+
+    [Fact]
     public async Task An_interrupted_run_leaves_the_source_for_the_next_run()
     {
         var source = NewSource(watermark: Now.AddHours(-5), state: "old-state");
@@ -198,6 +212,7 @@ public class CollectSourceTests
         Assert.Equal(Now.AddHours(-5), source.Watermark);
         Assert.Equal("old-state", source.DiscoveryState);
         Assert.Equal(Now.AddHours(-5), source.LastCompletedRunStartedAt);
+        Assert.Empty(_alerts.Sent);
     }
 
     [Theory]
@@ -235,6 +250,7 @@ public class CollectSourceTests
         Assert.Equal(StopReason.ReachedItemCap, run.StopReason);
         Assert.True(run.PossibleGap);
         Assert.Equal("old-state", source.DiscoveryState);
+        Assert.True(Assert.IsType<CollectionRunAlert>(Assert.Single(_alerts.Sent)).PossibleGap);
     }
 
     [Fact]
@@ -261,6 +277,7 @@ public class CollectSourceTests
         Assert.Equal(RunStatus.Failed, run.Status);
         Assert.Equal(Now, run.FinishedAt);
         Assert.Contains("Bug.", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(RunStatus.Failed, Assert.IsType<CollectionRunAlert>(Assert.Single(_alerts.Sent)).Status);
         Assert.Equal(Now, source.LastCompletedRunStartedAt);
         Assert.Equal(Now.AddDays(-1), source.Watermark);
         Assert.Equal("old-state", source.DiscoveryState);
@@ -280,6 +297,10 @@ public class CollectSourceTests
 
         var warning = Assert.Single(_logger.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains("5 fallbacks", warning.Message, StringComparison.Ordinal);
+        Assert.True(Assert.Single(_runs.Runs).DegradedContent);
+        var alert = Assert.IsType<CollectionRunAlert>(Assert.Single(_alerts.Sent));
+        Assert.True(alert.DegradedContent);
+        Assert.Equal(5, alert.ExtractionFallbacks);
     }
 
     [Fact]
@@ -301,6 +322,7 @@ public class CollectSourceTests
         await CreateUseCase().ExecuteAsync(NewSource(), Module(listing), RunTrigger.Scheduled, Ct);
 
         Assert.DoesNotContain(_logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Empty(_alerts.Sent);
     }
 
     private CollectSource CreateUseCase()
@@ -309,7 +331,7 @@ public class CollectSourceTests
         var reader = new ArticleContentReader(_fallback, options, _clock, NullLogger<ArticleContentReader>.Instance);
         var ingestor = new ArticleIngestor(_pages, reader, _articles, _clock);
         var harvester = new SourceHarvester(_articles, ingestor, options, _clock);
-        return new CollectSource(harvester, _runs, new FakeUnitOfWork(), _clock, options, _logger);
+        return new CollectSource(harvester, _runs, new FakeUnitOfWork(), _clock, options, _alerts, _logger);
     }
 
     private static FakeSourceModule Module(

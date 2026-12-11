@@ -119,7 +119,9 @@ O worker roda sozinho, sem ninguém acompanhando. Um problema precisa ser perceb
 
 Critérios de aceite:
 - Os logs sobrevivem ao fim do processo, e os de uma execução são encontrados a partir da linha dela em `CollectionRuns` ([observability.md](observability.md)).
-- Uma falha que pede ação chega a uma pessoa sem que ela abra os logs: execução com falha ou possível lacuna, conteúdo degradado e robots.txt inacessível. O aviso vai por webhook do Discord e leva a fonte e os contadores, nunca título ou trecho de matéria, que são texto não confiável (R6).
+- Uma falha que pede ação chega a uma pessoa sem que ela abra os logs: execução com falha ou possível lacuna, conteúdo degradado, robots.txt inacessível, nuvem de termos que esgotou as tentativas e embedding parado, com um aviso quando ele volta. O aviso vai por webhook do Discord e leva a fonte e os contadores, nunca título ou trecho de matéria, que são texto não confiável (R6).
+- Um alerta que não consegue ser enviado fica no log e não interrompe a coleta nem o resto do worker.
+- O `/status` do Discord mostra, a quem administra o servidor, a última execução de cada fonte, as palavras por estado e os artigos esperando o embedding.
 - Sem webhook configurado, o worker roda normalmente, sem avisos.
 - Na nuvem, um worker parado também gera aviso. Só um verificador externo, que estranha a falta de sinal do worker, consegue isso. Rodando local, a máquina desligada é o caso normal, e a recuperação ao iniciar já cobre a coleta perdida.
 
@@ -128,7 +130,7 @@ Critérios de aceite:
 | Métrica | Onde observar | Meta |
 | --- | --- | --- |
 | Execuções com falha ou possível lacuna | Tabela `CollectionRuns` | A definir com dados reais |
-| Artigos sem texto extraído (fallback ou `LeadOnly`) | Alerta de conteúdo degradado no log | Abaixo de `ContentAlertRate` |
+| Artigos sem texto extraído (fallback ou `LeadOnly`) | Alerta de conteúdo degradado no log e no `#ops`; `DegradedContent` em `CollectionRuns` | Abaixo de `ContentAlertRate` |
 | Tamanho do banco | SQL Server | Até 1 GB |
 | Proporção de 👍 nos resultados do `/buscar` | Feedback gravado | A definir com dados reais |
 

@@ -1,3 +1,4 @@
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Collection;
@@ -7,13 +8,16 @@ using Microsoft.Extensions.Options;
 
 namespace ArticleMonitor.Application.Collection;
 
-/// <summary>Runs one collection of a source and records it, whatever happens.</summary>
+/// <summary>
+/// Runs one collection of a source and records it, whatever happens. A run that needs attention raises an alert.
+/// </summary>
 public sealed partial class CollectSource(
     SourceHarvester harvester,
     ICollectionRunRepository runs,
     IUnitOfWork unitOfWork,
     TimeProvider clock,
     IOptions<CollectionOptions> options,
+    IOpsAlerts alerts,
     ILogger<CollectSource> logger)
 {
     public async Task<CollectionRun> ExecuteAsync(
@@ -59,20 +63,17 @@ public sealed partial class CollectSource(
 
         await unitOfWork.SaveChangesAsync(CancellationToken.None);
         LogRunFinished(logger, source.Key.Value, run.Status, run.StopReason, run.Added, run.Duplicates, run.Failures);
-        WarnIfContentDegraded(source, run);
-    }
+        if (run.DegradedContent)
+            LogContentDegraded(logger, source.Key.Value, run.ExtractionFallbacks, run.LeadOnly, run.Added);
 
-    private void WarnIfContentDegraded(Source source, CollectionRun run)
-    {
-        var alert = options.Value;
-        if (!run.HasDegradedContent(alert.ContentAlertMinArticles, alert.ContentAlertRate)) return;
-
-        LogContentDegraded(logger, source.Key.Value, run.ExtractionFallbacks, run.LeadOnly, run.Added);
+        // Sent once the run is saved, so the alert never points to a run that is not there.
+        if (run.NeedsAttention) await alerts.SendAsync(CollectionRunAlert.Of(source.Key.Value, run), cancellationToken);
     }
 
     private void Complete(Source source, CollectionRun run, HarvestResult harvest)
     {
-        run.Finish(harvest.Outcome.StopReason, harvest.Outcome.PossibleGap, clock.GetUtcNow());
+        run.Finish(
+            harvest.Outcome.StopReason, harvest.Outcome.PossibleGap, options.Value.ContentRule(), clock.GetUtcNow());
         if (run.Status == RunStatus.Failed)
         {
             source.RecordFailedRun(run.StartedAt);

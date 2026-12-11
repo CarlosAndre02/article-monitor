@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Extraction;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Sources;
@@ -159,6 +160,17 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         Saves++;
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class RecordingOpsAlerts : IOpsAlerts
+{
+    public List<OpsAlert> Sent { get; } = [];
+
+    public Task SendAsync(OpsAlert alert, CancellationToken cancellationToken)
+    {
+        Sent.Add(alert);
         return Task.CompletedTask;
     }
 }

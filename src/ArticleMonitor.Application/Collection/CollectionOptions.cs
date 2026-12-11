@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ArticleMonitor.Domain.Collection;
 
 namespace ArticleMonitor.Application.Collection;
 
@@ -40,4 +41,6 @@ public sealed class CollectionOptions
     /// <summary>Share of new articles missing the source's own extractor above which the run raises an alert.</summary>
     [Range(0.01, 1.0)]
     public double ContentAlertRate { get; set; } = 0.2;
+
+    public DegradedContentRule ContentRule() => new(ContentAlertMinArticles, ContentAlertRate);
 }

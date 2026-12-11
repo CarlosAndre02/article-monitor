@@ -1,5 +1,6 @@
 using ArticleMonitor.Application;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Infrastructure.Alerts;
 using ArticleMonitor.Infrastructure.Embeddings;
 using ArticleMonitor.Infrastructure.Llm;
 using ArticleMonitor.Infrastructure.Observability;
@@ -22,6 +23,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddLlm()
     .AddEmbeddings()
+    .AddOpsAlerts()
     .AddSourcesCommon()
     .AddG1Source();
 

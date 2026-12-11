@@ -12,5 +12,6 @@ internal static class CommandModules
     {
         await interactions.AddModuleAsync<KeywordModule>(services);
         await interactions.AddModuleAsync<SearchModule>(services);
+        await interactions.AddModuleAsync<StatusModule>(services);
     }
 }

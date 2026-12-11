@@ -3,6 +3,7 @@ using System.Text;
 using ArticleMonitor.Bot.Api;
 using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
+using ArticleMonitor.Contracts.Operations;
 using ArticleMonitor.Contracts.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,23 @@ public class ArticleMonitorApiClientTests
 
         Assert.Equal((3, "Selic", "Ready"), (found.Value.Id, found.Value.Text, found.Value.Status));
         Assert.Equal("/keywords/3", _api.Requests.Single().RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task The_status_is_read_from_its_route()
+    {
+        _api.Answer(
+            HttpStatusCode.OK,
+            """
+            {"sources":[{"source":"g1","isEnabled":true,"lastRun":null}],
+             "keywords":{"ready":2,"pending":1,"failed":0},"articlesAwaitingEmbedding":4}
+            """);
+
+        var status = Assert.IsType<ApiResult<StatusResponse>.Ok>(await Client().GetStatusAsync(Ct));
+
+        Assert.Equal(("g1", 2, 4), (status.Value.Sources[0].Source, status.Value.Keywords.Ready,
+            status.Value.ArticlesAwaitingEmbedding));
+        Assert.Equal("/status", _api.Requests.Single().RequestUri!.AbsolutePath);
     }
 
     [Fact]

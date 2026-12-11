@@ -39,7 +39,7 @@ Sem o Modo desenvolvedor: botão direito num canal › **Copiar link**. Em `http
 
 ### Quem usa cada comando
 
-- `/palavra` só aparece para quem tem **Gerenciar servidor**, e `/buscar` para todos.
+- `/palavra` e `/status` só aparecem para quem tem **Gerenciar servidor**, e `/buscar` para todos.
 - O dono do servidor pode mudar isso sem mexer no código: Configurações do servidor › **Integrações** › o bot. Ali dá para liberar `/palavra` a um cargo, ou restringir `/buscar` a alguns canais. Os botões do `/palavra` conferem **Gerenciar servidor** de novo, então liberar o comando a um cargo sem essa permissão não libera os botões "Gerar agora" e "Remover".
 
 ### Canais que recebem artigos
@@ -50,6 +50,23 @@ Sem o Modo desenvolvedor: botão direito num canal › **Copiar link**. Em `http
 - **Canal só de leitura:** negar "Enviar mensagens" a `@everyone` deixa o canal só com os artigos. A permissão no cargo do bot prevalece sobre a negação de `@everyone`.
 - **Threads:** as permissões vêm do canal-pai. Uma thread arquivada por inatividade volta sozinha quando o bot envia. Uma thread **trancada** não aceita o envio, e a ligação é pausada.
 - **Notificações:** para ser avisado de cada artigo, ponha o canal em "Todas as mensagens" (botão direito no canal › Configurações de notificação). As mensagens do bot nunca mencionam ninguém, então não notificam quem deixou só as menções.
+
+### Canal de operação (`#ops`)
+
+O worker avisa nele quando algo pede ação: coleta com falha ou lacuna, conteúdo degradado, nuvem que falhou e embedding parado ([operacao.md](features/operacao.md)). Ele posta por um webhook, não pelo bot, então o bot não precisa de permissão no canal.
+
+1. Crie o canal, de preferência privado, só para quem administra.
+2. Editar canal › **Integrações** › **Webhooks** › **Novo webhook**. Dê um nome, como "article-monitor", e clique em **Copiar URL do webhook**.
+3. Grave a URL no worker, sem que ela apareça no histórico do shell:
+
+   ```bash
+   read -rs URL && dotnet user-secrets set "Alerts:DiscordWebhookUrl" "$URL" --project src/ArticleMonitor.Worker; unset URL
+   ```
+
+   Fora do desenvolvimento, a variável é `Alerts__DiscordWebhookUrl`.
+4. Reinicie o worker. Sem a URL, ele roda igual, e os avisos ficam só no log.
+
+A URL é um segredo: quem a tem posta no canal. Se vazar, apague o webhook e crie outro.
 
 ## Comandos
 
@@ -64,6 +81,7 @@ As opções com `?` são opcionais. Toda `palavra` é escolhida por autocomplete
 | `/palavra canal palavra canal min?` | Liga a palavra a um canal ou thread. `min` de 0 a 100; sem ele, 70 | Só quem pediu |
 | `/palavra canal-remover palavra` | Desliga a palavra do canal | Só quem pediu |
 | `/buscar palavra min?` | Os artigos da palavra, 5 por vez, mais recentes primeiro. `min` de 0 a 100; sem ele, 60. Botão "Mais" | Todos no canal; as falhas só quem pediu |
+| `/status` | A última coleta de cada fonte (estado, há quanto tempo, novos, lacuna, conteúdo degradado), as palavras por estado e os artigos esperando embedding | Só quem pediu |
 
 Cada artigo, no `/buscar` e nos canais, vem num bloco com o título linkado, um trecho do lead, a relevância com as partes lexical e semântica, onde cada termo apareceu, a fonte e a data no fuso de quem lê.
 
@@ -140,6 +158,8 @@ Em desenvolvimento, as chaves vão em user-secrets ([README](../README.md#setup)
 | "Essa palavra ainda não tem nuvem" | O worker não está rodando, ou a geração falhou: veja com `/palavra nuvem` |
 | O resumo não chegou | A palavra ainda não terminou de ser pontuada, o bot está desconectado ou a ligação está pausada (`/palavra listar`) |
 | Nenhum artigo novo no canal | O limiar está alto para o tema. Compare com `/buscar palavra min:` mais baixo |
+| Nenhum alerta chega ao `#ops` | O worker roda sem `Alerts:DiscordWebhookUrl`, ou o webhook foi apagado: o log mostra `Alert … refused by Discord with status 404` |
+| O worker não sobe e cita `Alerts:DiscordWebhookUrl` | O endereço não é um webhook HTTPS do Discord. Copie de novo pelo botão "Copiar URL do webhook" |
 | As permissões que faltam, ao ligar | Dê ao cargo do bot as permissões listadas, no canal ou na categoria |
 
 Os logs do bot ficam no Seq (http://localhost:5341), com `@Resource.service.name = 'article-monitor-bot'` ([observability.md](observability.md)).

@@ -1,15 +1,18 @@
 using ArticleMonitor.Application.Embeddings;
+using ArticleMonitor.Application.Operations;
 
 namespace ArticleMonitor.Worker;
 
 /// <summary>
 /// Embeds the ready keywords and the new articles. Checks every few seconds while the model answers; when it fails,
 /// waits longer after each failure in a row, so a model that is off is not called every few seconds. The scoring
-/// waits for the embeddings meanwhile; the collection and the cloud generation go on.
+/// waits for the embeddings meanwhile; the collection and the cloud generation go on. A stall raises one alert,
+/// and so does the recovery after it.
 /// </summary>
 public sealed partial class EmbeddingWorker(
     IEmbeddingGeneration generation,
     TimeProvider clock,
+    IOpsAlerts alerts,
     ILogger<EmbeddingWorker> logger) : BackgroundService
 {
     internal static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(30);
@@ -35,6 +38,9 @@ public sealed partial class EmbeddingWorker(
         if (await TryRunAsync(cancellationToken))
         {
             if (_failuresInARow > 0) LogRecovered(logger, _failuresInARow);
+            if (_failuresInARow >= FailuresBeforeError)
+                await alerts.SendAsync(new EmbeddingRecoveredAlert(_failuresInARow), cancellationToken);
+
             _failuresInARow = 0;
             return CheckInterval;
         }
@@ -43,6 +49,9 @@ public sealed partial class EmbeddingWorker(
         var wait = WaitAfter(_failuresInARow);
         if (_failuresInARow >= FailuresBeforeError) LogStalled(logger, _failuresInARow, wait);
         else LogRetrying(logger, _failuresInARow, wait);
+
+        if (_failuresInARow == FailuresBeforeError)
+            await alerts.SendAsync(new EmbeddingStalledAlert(_failuresInARow), cancellationToken);
 
         return wait;
     }

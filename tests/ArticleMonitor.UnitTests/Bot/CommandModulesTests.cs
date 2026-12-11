@@ -12,14 +12,14 @@ namespace ArticleMonitor.UnitTests.Bot;
 public class CommandModulesTests
 {
     [Fact]
-    public async Task The_commands_are_palavra_and_buscar()
+    public async Task The_commands_are_palavra_buscar_and_status()
     {
         using var interactions = await LoadAsync();
 
         Assert.Equal(
             [
                 "buscar", "palavra add", "palavra canal", "palavra canal-remover", "palavra listar", "palavra nuvem",
-                "palavra remover",
+                "palavra remover", "status",
             ],
             interactions.SlashCommands
                 .Select(command => command.Module.IsSlashGroup
@@ -29,14 +29,16 @@ public class CommandModulesTests
     }
 
     [Fact]
-    public async Task Only_who_manages_the_server_sees_palavra()
+    public async Task Only_who_manages_the_server_sees_palavra_and_status()
     {
         using var interactions = await LoadAsync();
 
         var keywords = interactions.Modules.Single(module => module.SlashGroupName == "palavra");
+        var status = interactions.SlashCommands.Single(command => command.Name == "status");
         var search = interactions.SlashCommands.Single(command => command.Name == "buscar");
 
         Assert.Equal(GuildPermission.ManageGuild, keywords.DefaultMemberPermissions);
+        Assert.Equal(GuildPermission.ManageGuild, status.Module.DefaultMemberPermissions);
         Assert.Null(search.DefaultMemberPermissions ?? search.Module.DefaultMemberPermissions);
     }
 

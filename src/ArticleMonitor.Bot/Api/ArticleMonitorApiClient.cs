@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ArticleMonitor.Contracts.Channels;
 using ArticleMonitor.Contracts.Keywords;
+using ArticleMonitor.Contracts.Operations;
 using ArticleMonitor.Contracts.Search;
 using Polly;
 
@@ -16,6 +17,7 @@ internal sealed partial class ArticleMonitorApiClient(HttpClient http, ILogger<A
 {
     private const string Keywords = "keywords";
     private const string Deliveries = "channels/deliveries";
+    private const string Status = "status";
 
     public Task<ApiResult<KeywordResponse>> RegisterKeywordAsync(
         string text, string? description, CancellationToken cancellationToken) =>
@@ -81,6 +83,9 @@ internal sealed partial class ArticleMonitorApiClient(HttpClient http, ILogger<A
 
     public Task<ApiResult<Done>> UnlinkChannelAsync(int keywordId, CancellationToken cancellationToken) =>
         SendAsync(() => http.DeleteAsync(ChannelOf(keywordId), cancellationToken), NoContentAsync, cancellationToken);
+
+    public Task<ApiResult<StatusResponse>> GetStatusAsync(CancellationToken cancellationToken) =>
+        SendAsync(() => http.GetAsync(Status, cancellationToken), ReadAsync<StatusResponse>, cancellationToken);
 
     public Task<ApiResult<ChannelDeliveryResponse[]>> ListDeliveriesAsync(CancellationToken cancellationToken) =>
         SendAsync(

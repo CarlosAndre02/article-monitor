@@ -28,6 +28,8 @@ ollama pull embeddinggemma
 
 # The LLM key, for the worker and the live tests: paste it and press Enter (not echoed, not kept in the history).
 read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
+# Optional: the Discord webhook of the operations channel, where the worker posts its alerts (docs/discord.md).
+read -rs URL && dotnet user-secrets set "Alerts:DiscordWebhookUrl" "$URL" --project src/ArticleMonitor.Worker; unset URL
 ```
 
 For the bot, which shares the same user-secrets: invite it to the server with the `bot` and `applications.commands` scopes and the View Channels, Send Messages, Send Messages in Threads and Embed Links permissions (OAuth2 › URL Generator in the Developer Portal; the permissions are for the channels that receive articles), turn on Developer Mode in Discord and copy the server id with a right click on the server.
@@ -40,7 +42,7 @@ dotnet user-secrets set "ArticleMonitorApi:Key" \
   "$(dotnet user-secrets list --project src/ArticleMonitor.Api | sed -n 's/^Api:Key = //p')" --project src/ArticleMonitor.Bot
 ```
 
-Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, the API key with `Api__Key` and the LLM key with `ANTHROPIC_API_KEY`. The bot takes `Discord__Token`, `Discord__GuildId`, `ArticleMonitorApi__BaseUrl` (HTTPS, unless the API runs on the same machine) and `ArticleMonitorApi__Key`.
+Outside development, set the connection string with the `ConnectionStrings__ArticleMonitor` environment variable, the API key with `Api__Key`, the LLM key with `ANTHROPIC_API_KEY` and the alerts webhook, if any, with `Alerts__DiscordWebhookUrl`. The bot takes `Discord__Token`, `Discord__GuildId`, `ArticleMonitorApi__BaseUrl` (HTTPS, unless the API runs on the same machine) and `ArticleMonitorApi__Key`.
 
 ## How to test
 
@@ -144,9 +146,9 @@ python3 -c "print('{\"text\":\"x\",\"description\":\"' + 'a'*20000 + '\"}')" | c
 dotnet run --project src/ArticleMonitor.Bot    # needs the API running
 ```
 
-The bot registers `/palavra` and `/buscar` in the configured server when it connects; they show up at once. `/palavra` is only for members who can manage the server, and `/buscar` for everyone. Every minute it also sends each linked channel its new articles. Commands, permissions and messages are in [docs/features/bot-discord.md](docs/features/bot-discord.md). Developer Portal, server setup, every command and what happens while the bot is off: [docs/discord.md](docs/discord.md).
+The bot registers `/palavra`, `/buscar` and `/status` in the configured server when it connects; they show up at once. `/palavra` and `/status` are only for members who can manage the server, and `/buscar` for everyone. Every minute it also sends each linked channel its new articles. Commands, permissions and messages are in [docs/features/bot-discord.md](docs/features/bot-discord.md). Developer Portal, server setup, every command and what happens while the bot is off: [docs/discord.md](docs/discord.md).
 
-To check it in the development server: `/palavra add` (twice, for the duplicate), `listar`, `nuvem` and `remover`; `/buscar` with and without `min` and its "Mais" button; a member without the permission does not see `/palavra`; with the API stopped, the bot says it did not answer. For the channels: `/palavra canal` on a channel the bot cannot write to (it names the missing permissions), then on one it can (the digest arrives within a minute, and `listar` shows the channel); delete that channel and `listar` shows it paused; `canal-remover` stops it. Channels and deliveries are in [docs/features/canais.md](docs/features/canais.md).
+To check it in the development server: `/palavra add` (twice, for the duplicate), `listar`, `nuvem` and `remover`; `/buscar` with and without `min` and its "Mais" button; a member without the permission does not see `/palavra`; with the API stopped, the bot says it did not answer. For the channels: `/palavra canal` on a channel the bot cannot write to (it names the missing permissions), then on one it can (the digest arrives within a minute, and `listar` shows the channel); delete that channel and `listar` shows it paused; `canal-remover` stops it. Channels and deliveries are in [docs/features/canais.md](docs/features/canais.md). For the operations channel: `/status` lists each source's latest run; with the webhook set, stop Ollama for about 8 minutes and the stall alert arrives in `#ops`, then the recovery once it is back ([docs/features/operacao.md](docs/features/operacao.md)).
 
 ### Logs
 
@@ -175,7 +177,7 @@ src/
                                    embedding and the relevance scoring services
   ArticleMonitor.Contracts/        DTOs, the key header and the keyword limits, shared by the API and the bot
   ArticleMonitor.Api/              Composition root and HTTP endpoints: keywords, search, API key authentication
-  ArticleMonitor.Bot/              Discord bot: /palavra and /buscar, a client of the API through the contracts
+  ArticleMonitor.Bot/              Discord bot: /palavra, /buscar and /status, a client of the API through the contracts
 tests/
   ArticleMonitor.UnitTests/        Domain and Application, using fakes of the contracts
   ArticleMonitor.Sources.Tests/    Contract tests every source module inherits (Contracts/), plus one folder per module

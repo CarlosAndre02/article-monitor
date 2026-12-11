@@ -49,3 +49,4 @@ Quando a decisão muda a estrutura do sistema, é cara de reverter e tinha uma a
 | [0012](0012-composicao-da-relevancia.md) | Relevância como média ponderada do score lexical e da similaridade reescalada | Aceito |
 | [0013](0013-bot-discord-net-e-contracts.md) | Bot com a Discord.Net, falando com a API por um projeto de contratos | Aceito |
 | [0014](0014-entrega-aos-canais-pelo-bot.md) | Entrega aos canais: o bot consulta a API e confirma o que enviou | Aceito |
+| [0015](0015-alertas-por-webhook-do-worker.md) | Alertas de operação: o worker posta por webhook do Discord | Aceito |

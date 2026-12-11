@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,12 +16,14 @@ public interface ITermCloudGeneration
 /// <summary>
 /// Generates term clouds for the pending keywords. The attempt is saved before the LLM is called, so a keyword
 /// gets at most <see cref="Keyword.MaxGenerationAttempts"/> calls per request even when its outcome cannot be
-/// saved. Any error of the LLM only schedules the keyword's next attempt.
+/// saved. Any error of the LLM only schedules the keyword's next attempt; a keyword that runs out of attempts
+/// raises an alert.
 /// </summary>
 public sealed partial class TermCloudGeneration(
     IServiceScopeFactory scopeFactory,
     ITermCloudGenerator generator,
     TimeProvider clock,
+    IOpsAlerts alerts,
     ILogger<TermCloudGeneration> logger) : ITermCloudGeneration
 {
     public async Task<int> RunDueAsync(CancellationToken cancellationToken)
@@ -53,12 +56,19 @@ public sealed partial class TermCloudGeneration(
         if (!begun)
         {
             LogExhausted(logger, keyword.Id, keyword.GenerationAttempts);
+            await alerts.SendAsync(KeywordFailedAlert.Of(keyword), cancellationToken);
             return true;
         }
 
         await GenerateAsync(keyword, cancellationToken);
         if (await keywords.TrySaveAsync(keyword, cancellationToken) == SaveKeywordResult.Stale)
+        {
             LogDiscarded(logger, keyword.Id);
+            return true;
+        }
+
+        if (keyword.Status == KeywordStatus.Failed)
+            await alerts.SendAsync(KeywordFailedAlert.Of(keyword), cancellationToken);
 
         return true;
     }

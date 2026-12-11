@@ -39,6 +39,9 @@ public sealed class CollectionRun
     /// <summary>True when the run may not have reached articles collected before, so some may be missing.</summary>
     public bool PossibleGap { get; private set; }
 
+    /// <summary>True when the run finished with too many articles not read by the source's own extractor.</summary>
+    public bool DegradedContent { get; private set; }
+
     public int Discovered { get; private set; }
 
     public int Added { get; private set; }
@@ -57,6 +60,9 @@ public sealed class CollectionRun
     public int Failures { get; private set; }
 
     public string? Errors { get; private set; }
+
+    /// <summary>The run failed, may have missed articles or read them badly: someone should look at it.</summary>
+    public bool NeedsAttention => Status == RunStatus.Failed || PossibleGap || DegradedContent;
 
     public static CollectionRun Start(int sourceId, RunTrigger trigger, DateTimeOffset startedAt) =>
         new(sourceId, trigger, startedAt);
@@ -84,11 +90,15 @@ public sealed class CollectionRun
         _failureMessages.Add(message);
     }
 
-    public void Finish(StopReason stopReason, bool possibleGap, DateTimeOffset finishedAt)
+    public void Finish(
+        StopReason stopReason, bool possibleGap, DegradedContentRule contentRule, DateTimeOffset finishedAt)
     {
+        ArgumentNullException.ThrowIfNull(contentRule);
+
         Close(DetermineStatus(), finishedAt);
         StopReason = stopReason;
         PossibleGap = possibleGap;
+        DegradedContent = contentRule.IsMetBy(Added, ExtractionFallbacks + LeadOnly);
     }
 
     public void Abort(string error, DateTimeOffset finishedAt)
@@ -98,13 +108,6 @@ public sealed class CollectionRun
     }
 
     public void Interrupt(DateTimeOffset finishedAt) => Close(RunStatus.Interrupted, finishedAt);
-
-    /// <summary>
-    /// True when too many new articles were not read by the source's own extractor, the usual sign of a layout
-    /// change or of pages being blocked. Fallbacks count because a layout change may still produce full articles.
-    /// </summary>
-    public bool HasDegradedContent(int minArticles, double maxRate) =>
-        Added >= minArticles && (double)(ExtractionFallbacks + LeadOnly) / Added > maxRate;
 
     private RunStatus DetermineStatus()
     {

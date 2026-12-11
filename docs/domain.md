@@ -19,7 +19,7 @@ Ela tem dois tipos de objeto:
 | `ArticleHeadline` | Título obrigatório; espaços colapsados; título truncado em 500 caracteres e lead em 2.000 |
 | `Article` | Criado só por `Article.Collect`; sem texto, fica `LeadOnly` |
 | `Source` | A marca d'água só avança |
-| `CollectionRun` | Contadores só mudam por `Record*`; fecha uma única vez (`Finish`, `Abort` ou `Interrupt`) |
+| `CollectionRun` | Contadores só mudam por `Record*`; fecha uma única vez (`Finish`, `Abort` ou `Interrupt`); o conteúdo degradado é julgado no `Finish`, pela `DegradedContentRule`, e fica falso numa execução abortada ou interrompida |
 | `CollectionSchedule` | Pelo menos um horário; horários interpretados no fuso configurado; horários inexistentes por horário de verão são pulados |
 | `KeywordText` | Sem caracteres invisíveis, espaços simples, acentos compostos (NFC); de 1 a 100 caracteres, com pelo menos uma letra ou dígito; a `ComparisonKey` é o texto sem acentos e em minúsculas (ver [Identidade da palavra](features/palavras-chave.md#identidade-da-palavra)) |
 | `KeywordDescription` | Mesma limpeza do `KeywordText`; até 500 caracteres; vazia equivale a não ter descrição |

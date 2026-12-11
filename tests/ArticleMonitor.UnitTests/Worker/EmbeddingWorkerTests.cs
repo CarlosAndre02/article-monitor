@@ -1,4 +1,5 @@
 using ArticleMonitor.Application.Embeddings;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.UnitTests.Application;
 using ArticleMonitor.Worker;
 using Microsoft.Extensions.Logging;
@@ -10,6 +11,7 @@ public class EmbeddingWorkerTests
 {
     private readonly ScriptedGeneration _generation = new();
     private readonly RecordingLogger<EmbeddingWorker> _logger = new();
+    private readonly RecordingOpsAlerts _alerts = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -64,9 +66,29 @@ public class EmbeddingWorkerTests
 
         Assert.Equal(EmbeddingWorker.CheckInterval, await worker.TickAsync(Ct));
         Assert.Equal("Embedding works again after 2 failed runs", _logger.Entries[^1].Message);
+        Assert.Empty(_alerts.Sent);
 
         _generation.Results.Enqueue([EmbeddingRunResult.Failed]);
         Assert.Equal(EmbeddingWorker.CheckInterval, await worker.TickAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_stall_raises_one_alert_and_its_end_another()
+    {
+        const int failures = EmbeddingWorker.FailuresBeforeError + 2;
+        _generation.Results.Enqueue(Enumerable.Repeat(EmbeddingRunResult.Failed, failures));
+        var worker = Worker();
+
+        for (var run = 0; run < failures; run++) await worker.TickAsync(Ct);
+
+        Assert.Equal([new EmbeddingStalledAlert(EmbeddingWorker.FailuresBeforeError)], _alerts.Sent);
+
+        await worker.TickAsync(Ct);
+        await worker.TickAsync(Ct);
+
+        Assert.Equal(
+            [new EmbeddingStalledAlert(EmbeddingWorker.FailuresBeforeError), new EmbeddingRecoveredAlert(failures)],
+            _alerts.Sent);
     }
 
     [Fact]
@@ -94,7 +116,7 @@ public class EmbeddingWorkerTests
         Assert.Empty(_logger.Entries);
     }
 
-    private EmbeddingWorker Worker() => new(_generation, new FakeTimeProvider(), _logger);
+    private EmbeddingWorker Worker() => new(_generation, new FakeTimeProvider(), _alerts, _logger);
 
     private sealed class ScriptedGeneration : IEmbeddingGeneration
     {

@@ -4,6 +4,7 @@ using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Http;
 using ArticleMonitor.Application.Keywords;
+using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Scoring;
@@ -56,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IKeywordQueries, KeywordQueries>();
         services.AddScoped<IRelevantArticleQueries, RelevantArticleQueries>();
         services.AddScoped<IKeywordChannelRepository, KeywordChannelRepository>();
+        services.AddScoped<IOperationsQueries, OperationsQueries>();
         services.AddScoped<IScoreRepository, ScoreRepository>();
         services.AddScoped<IEmbeddingRepository, EmbeddingRepository>();
         return services;

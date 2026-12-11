@@ -140,6 +140,9 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.Property<int>("BlockedByRobots")
                         .HasColumnType("int");
 
+                    b.Property<bool>("DegradedContent")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Discovered")
                         .HasColumnType("int");
 

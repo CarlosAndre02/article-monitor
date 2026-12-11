@@ -1,6 +1,6 @@
 # Bot do Discord
 
-O bot leva a API para o Discord, com dois comandos: `/palavra`, para cadastrar, listar, ver e remover as palavras-chave e ligar cada uma a um canal, e `/buscar`, para listar os artigos de uma palavra a partir de uma relevância. Também envia aos canais ligados os artigos de cada palavra ([canais.md](canais.md)). Ele é só um cliente da API: não guarda estado nem aplica regra de negócio.
+O bot leva a API para o Discord, com três comandos: `/palavra`, para cadastrar, listar, ver e remover as palavras-chave e ligar cada uma a um canal, `/buscar`, para listar os artigos de uma palavra a partir de uma relevância, e `/status`, para ver como estão a coleta e o pipeline ([operacao.md](operacao.md#3-status)). Também envia aos canais ligados os artigos de cada palavra ([canais.md](canais.md)). Ele é só um cliente da API: não guarda estado nem aplica regra de negócio.
 
 - **Requisitos atendidos:** [R4 e R6](../requirements.md#requisitos).
 - **Decisões:** [ADR 0002](../adr/0002-tres-processos-e-um-banco.md) (processo próprio, cliente da API com chave compartilhada) e [0013](../adr/0013-bot-discord-net-e-contracts.md) (Discord.Net, e o bot referencia só o `ArticleMonitor.Contracts`).
@@ -31,7 +31,7 @@ Sem qualquer uma delas, ou com o endereço inseguro, o bot não sobe e diz qual 
 
 ## 2. Comandos
 
-`KeywordModule` e `SearchModule` (Bot/Commands).
+`KeywordModule`, `SearchModule` e `StatusModule` (Bot/Commands).
 
 | Comando | Quem vê | Resposta |
 | --- | --- | --- |
@@ -42,6 +42,7 @@ Sem qualquer uma delas, ou com o endereço inseguro, o bot não sobe e diz qual 
 | `/palavra canal palavra canal min?` | Idem | Idem |
 | `/palavra canal-remover palavra` | Idem | Idem |
 | `/buscar palavra min?` | Todos os membros | No canal; as falhas só para quem pediu |
+| `/status` | Quem pode gerenciar o servidor | Só para quem pediu |
 
 ### Permissão
 
@@ -101,6 +102,10 @@ Pede confirmação antes, porque apaga também a nuvem e a relevância dos artig
   ```
 - O botão "Mais" mostra os próximos 5 numa mensagem nova e sai da mensagem anterior. Se a API falhar, ele fica, para tentar de novo.
 - Palavra sem nuvem: a mensagem orienta a ver o estado com `/palavra nuvem`.
+
+### `/status`
+
+Também exige **Gerenciar servidor**, e a resposta é efêmera: é informação de operação. Um embed com uma linha por fonte (a última execução, há quanto tempo, os novos, lacuna e conteúdo degradado), as palavras por estado e os artigos esperando o embedding ([operacao.md](operacao.md#3-status)).
 
 ## 3. Botões
 

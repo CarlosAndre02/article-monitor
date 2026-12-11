@@ -102,7 +102,7 @@ Regra do Domain (`Keyword.TryBeginAttempt` e `Keyword.RecordFailedAttempt`), que
 | 4ª | 16 minutos depois |
 | 5ª | Nenhuma: a palavra fica `Failed` |
 
-A espera dobra a cada falha e soma 30 minutos. Isso cobre um provedor fora do ar por pouco tempo sem insistir sem fim. Depois disso, a palavra espera um pedido pela API.
+A espera dobra a cada falha e soma 30 minutos. Isso cobre um provedor fora do ar por pouco tempo sem insistir sem fim. Depois disso, a palavra espera um pedido pela API, e a falha vira um [alerta](operacao.md#1-alertas), porque a palavra não recebe artigos até alguém pedir a geração de novo.
 
 Se a 5ª tentativa não teve resultado gravado, a palavra vira `Failed` com `Unexpected` quando volta a ficar devida, sem chamar o LLM.
 

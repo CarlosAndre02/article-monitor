@@ -110,7 +110,10 @@ O início da última execução concluída (`LastCompletedRunStartedAt`) decide 
 
 ### Alerta de conteúdo degradado
 
-A execução registra um `Warning` quando mais de `ContentAlertRate` dos artigos novos usaram o fallback ou ficaram `LeadOnly`, desde que haja pelo menos `ContentAlertMinArticles` artigos novos. O fallback conta porque, após uma mudança de layout, o extrator genérico ainda devolve texto e o artigo não vira `LeadOnly`.
+A execução fica com conteúdo degradado quando mais de `ContentAlertRate` dos artigos novos usaram o fallback ou ficaram `LeadOnly`, desde que haja pelo menos `ContentAlertMinArticles` artigos novos (`DegradedContentRule`, Domain). O fallback conta porque, após uma mudança de layout, o extrator genérico ainda devolve texto e o artigo não vira `LeadOnly`.
+
+- O veredito é gravado na execução (`DegradedContent`), ao fechá-la com `Finish`. A API lê a coluna para o `/status`, sem conhecer os limites, que são configuração do worker. O histórico guarda o limite que valia em cada execução.
+- Além do `Warning` no log, a execução gera um [alerta](operacao.md#1-alertas).
 
 ## Pipeline HTTP
 

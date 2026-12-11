@@ -1,6 +1,7 @@
 using ArticleMonitor.Api.Channels;
 using ArticleMonitor.Api.Documentation;
 using ArticleMonitor.Api.Keywords;
+using ArticleMonitor.Api.Operations;
 using ArticleMonitor.Api.Search;
 using ArticleMonitor.Api.Security;
 using ArticleMonitor.Application;
@@ -38,6 +39,7 @@ app.UseAuthorization();
 app.MapKeywordEndpoints();
 app.MapSearchEndpoints();
 app.MapChannelEndpoints();
+app.MapStatusEndpoints();
 app.MapApiDocumentation();
 
 await app.RunAsync();
