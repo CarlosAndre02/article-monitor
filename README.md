@@ -207,5 +207,6 @@ Existing modules and the core stay untouched, so their tests keep guarding what 
 | [docs/features/](docs/features/) | How each feature works: its business rules, step by step in execution order |
 | [docs/domain.md](docs/domain.md) | Domain model shared by the features: entities, value objects and invariants |
 | [docs/sources.md](docs/sources.md) | How to add a news source |
+| [docs/integrations.md](docs/integrations.md) | External services: what each one does, its configuration and secrets, and how it fails |
 | [docs/observability.md](docs/observability.md) | Logs: what they carry, where they go and how to search them |
 | [docs/test.md](docs/test.md) | Test strategy and what each suite protects |
