@@ -26,10 +26,6 @@ public sealed class CollectionOptions
     [Range(1, 10_000)]
     public int MaxItemsPerRun { get; set; } = 500;
 
-    /// <summary>Articles older than this are never collected (matches the retention window).</summary>
-    [Range(typeof(TimeSpan), "1.00:00:00", "365.00:00:00")]
-    public TimeSpan RetentionWindow { get; set; } = TimeSpan.FromDays(60);
-
     /// <summary>Extracted texts shorter than this trigger the generic fallback extractor.</summary>
     [Range(0, 10_000)]
     public int MinExtractedChars { get; set; } = 200;

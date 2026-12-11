@@ -1,11 +1,9 @@
 using ArticleMonitor.Application.Articles;
-using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ArticleMonitor.UnitTests.Application;
@@ -13,7 +11,6 @@ namespace ArticleMonitor.UnitTests.Application;
 public class EmbeddingGenerationTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
-    private static readonly TimeSpan RetentionWindow = TimeSpan.FromDays(60);
 
     private readonly FakeTimeProvider _clock = new(Now);
     private readonly InMemoryEmbeddingRepository _repository = new();
@@ -72,16 +69,15 @@ public class EmbeddingGenerationTests
     }
 
     [Fact]
-    public async Task Articles_are_embedded_in_batches_in_id_order_within_the_retention_window()
+    public async Task Articles_are_embedded_in_batches_in_id_order()
     {
-        AddArticle(1, "Antigo", collectedAt: Now - RetentionWindow - TimeSpan.FromDays(1));
-        for (var id = 2; id <= EmbeddingGeneration.BatchSize + 6; id++) AddArticle(id, $"Artigo {id}");
+        for (var id = 1; id <= EmbeddingGeneration.BatchSize + 5; id++) AddArticle(id, $"Artigo {id}");
 
         await RunAsync();
 
         Assert.Equal([EmbeddingGeneration.BatchSize, 5], _embedder.ArticleBatches.Select(batch => batch.Count));
         Assert.Equal(
-            Enumerable.Range(2, EmbeddingGeneration.BatchSize + 5).Select(id => (long)id),
+            Enumerable.Range(1, EmbeddingGeneration.BatchSize + 5).Select(id => (long)id),
             _repository.Embeddings.Keys.Order());
     }
 
@@ -190,10 +186,8 @@ public class EmbeddingGenerationTests
         var services = new ServiceCollection()
             .AddSingleton<IEmbeddingRepository>(_repository)
             .BuildServiceProvider();
-        var options = Options.Create(new CollectionOptions { RetentionWindow = RetentionWindow });
-
         return new EmbeddingGeneration(
-            services.GetRequiredService<IServiceScopeFactory>(), _embedder, options, _clock, _logger).RunAsync(Ct);
+            services.GetRequiredService<IServiceScopeFactory>(), _embedder, _clock, _logger).RunAsync(Ct);
     }
 
     private Keyword Ready(string text, string? description)

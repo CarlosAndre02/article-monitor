@@ -1,5 +1,4 @@
 using ArticleMonitor.Application.Articles;
-using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Domain.Keywords;
@@ -21,7 +20,6 @@ public sealed class RelevanceScoringTests : IDisposable
     private const string Portuguese = "pt-BR";
 
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
-    private static readonly TimeSpan RetentionWindow = TimeSpan.FromDays(60);
 
     private static readonly TermCandidate[] InflationCloud =
     [
@@ -164,15 +162,15 @@ public sealed class RelevanceScoringTests : IDisposable
     }
 
     [Fact]
-    public async Task A_new_keyword_scores_the_articles_already_stored_within_the_retention_window()
+    public async Task A_new_keyword_scores_the_articles_already_stored()
     {
-        AddArticle(1, "IPCA de setembro", collectedAt: Now - RetentionWindow - TimeSpan.FromDays(1));
-        AddArticle(2, "IPCA de novembro", collectedAt: Now - TimeSpan.FromDays(10));
+        AddArticle(1, "IPCA de setembro", collectedAt: Now - TimeSpan.FromDays(10));
+        AddArticle(2, "Câmbio em alta", collectedAt: Now - TimeSpan.FromDays(5));
         var inflation = Ready("Inflação", InflationCloud);
 
         await RunAsync();
 
-        Assert.Equal(2L, Assert.Single(_repository.Scores).ArticleId);
+        Assert.Equal(1L, Assert.Single(_repository.Scores).ArticleId);
         Assert.Equal(2, inflation.ScoredThroughArticleId);
     }
 
@@ -322,13 +320,10 @@ public sealed class RelevanceScoringTests : IDisposable
         var services = new ServiceCollection()
             .AddSingleton<IScoreRepository>(_repository)
             .BuildServiceProvider();
-        var options = Options.Create(new CollectionOptions { RetentionWindow = RetentionWindow });
-
         return new RelevanceScoring(
                 services.GetRequiredService<IServiceScopeFactory>(),
                 _analyzer,
                 Rule(relevance),
-                options,
                 _clock,
                 _logger)
             .RunAsync(Ct);

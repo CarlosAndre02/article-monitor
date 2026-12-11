@@ -14,7 +14,7 @@ O worker pontua cada artigo para cada palavra-chave `Ready` pelas palavras que o
 
 - O worker verifica a cada 30 segundos, num serviço separado da coleta e da nuvem, e nunca atrasa as duas.
 - **Cursor:** cada palavra `Ready` guarda o `Id` do último artigo pontuado para ela (`ScoredThroughArticleId`). Um artigo novo fica acima de todos os cursores. Uma palavra que acabou de receber a nuvem começa em 0, e isso é o match retroativo. O mesmo mecanismo cobre os três casos.
-- **Lote:** até 200 artigos acima do **menor** cursor, em ordem de `Id`, só os coletados dentro de `Collector:RetentionWindow`. Os mais antigos são pulados, e o retroativo alcança só a janela ([R8](../requirements.md#r8-retenção)).
+- **Lote:** até 200 artigos acima do **menor** cursor, em ordem de `Id`, só os que a [retenção](retencao.md) ainda não expirou. Os expirados são pulados, então o retroativo alcança a janela e os relevantes ainda na folga ([ADR 0016](../adr/0016-processamento-pelos-artigos-nao-expirados.md)).
 - **Assentamento:** o lote termina no primeiro artigo coletado há menos de 1 minuto. O `Id` é dado antes do commit, e com fontes gravando em paralelo um `Id` maior pode ficar visível antes de um menor. Um cursor que passasse do maior pularia o menor para sempre. Um minuto é muito mais do que a gravação de um artigo leva.
 - Uma passada repete os lotes até nenhum cursor ficar abaixo do último artigo assentado. Cada lote tem o seu escopo de injeção de dependência, então a memória fica limitada a um lote.
 - Palavras `Pending` e `Failed` não têm nuvem e não são pontuadas.

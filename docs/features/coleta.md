@@ -58,7 +58,7 @@ A `DiscoveryStopPolicy` avalia os itens na ordem em que o discoverer entrega. A 
 O limite inferior é:
 - com marca d'água: `marca d'água − WatermarkOverlap`;
 - sem marca d'água (primeira coleta): `agora − InitialLookback`;
-- em qualquer caso, nunca antes de `agora − RetentionWindow`.
+- em qualquer caso, nunca antes de `agora − Retention:Window`. Um artigo mais antigo só ocuparia espaço até a [retenção](retencao.md) removê-lo.
 
 Se a fonte acaba sem nenhuma dessas condições, o motivo é `EndOfSource`.
 

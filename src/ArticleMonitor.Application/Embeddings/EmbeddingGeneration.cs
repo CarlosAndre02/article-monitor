@@ -1,11 +1,9 @@
 using System.Diagnostics;
 using ArticleMonitor.Application.Articles;
-using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Scoring;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace ArticleMonitor.Application.Embeddings;
 
@@ -21,7 +19,7 @@ public enum EmbeddingRunResult
 public interface IEmbeddingGeneration
 {
     /// <summary>
-    /// Embeds the ready keywords and then the articles of the retention window that have no embedding yet.
+    /// Embeds the ready keywords and then the articles not expired that have no embedding yet.
     /// </summary>
     Task<EmbeddingRunResult> RunAsync(CancellationToken cancellationToken);
 }
@@ -34,7 +32,6 @@ public interface IEmbeddingGeneration
 public sealed partial class EmbeddingGeneration(
     IServiceScopeFactory scopeFactory,
     ITextEmbedder embedder,
-    IOptions<CollectionOptions> collection,
     TimeProvider clock,
     ILogger<EmbeddingGeneration> logger) : IEmbeddingGeneration
 {
@@ -96,8 +93,7 @@ public sealed partial class EmbeddingGeneration(
         var repository = scope.ServiceProvider.GetRequiredService<IEmbeddingRepository>();
 
         var now = clock.GetUtcNow();
-        var articles = await repository.ListArticlesToEmbedAsync(
-            embedder.Model, now - collection.Value.RetentionWindow, BatchSize, cancellationToken);
+        var articles = await repository.ListArticlesToEmbedAsync(embedder.Model, BatchSize, cancellationToken);
 
         // The last embedded id is the next run's starting point: it must never pass an earlier id still being stored.
         var settled = articles.TakeWhile(article => ArticleSettling.IsSettled(article.CollectedAt, now)).ToList();

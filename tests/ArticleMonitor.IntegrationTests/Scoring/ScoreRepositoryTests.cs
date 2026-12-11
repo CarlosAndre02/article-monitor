@@ -47,13 +47,14 @@ public class ScoreRepositoryTests(SqlServerFixture sql)
     }
 
     [Fact]
-    public async Task Lists_the_articles_after_an_id_within_the_window_in_id_order_with_their_text()
+    public async Task Lists_the_articles_not_expired_after_an_id_in_id_order_with_their_text()
     {
         await using var app = await TestApplication.StartAsync(sql, Ct);
-        var ids = await ScoringData.AddArticlesAsync(app, Now.AddDays(-61), Now, Now, Now);
+        var ids = await ScoringData.AddArticlesAsync(app, Now, Now, Now, Now);
+        await ScoringData.ExpireAsync(app, ids[0]);
 
         var articles = await app.WithDbAsync(db =>
-            new ScoreRepository(db).ListArticlesAsync(ids[1], Now.AddDays(-60), count: 1, Model, Ct));
+            new ScoreRepository(db).ListArticlesAsync(ids[1], count: 1, Model, Ct));
 
         var article = Assert.Single(articles);
         Assert.Equal((ids[2], "Título 2", "Texto 2.", "pt-BR", null), (
@@ -61,7 +62,7 @@ public class ScoreRepositoryTests(SqlServerFixture sql)
         Assert.Equal(
             [ids[1], ids[2], ids[3]],
             (await app.WithDbAsync(db =>
-                new ScoreRepository(db).ListArticlesAsync(0, Now.AddDays(-60), count: 10, Model, Ct)))
+                new ScoreRepository(db).ListArticlesAsync(0, count: 10, Model, Ct)))
             .Select(listed => listed.Id));
     }
 
@@ -80,7 +81,7 @@ public class ScoreRepositoryTests(SqlServerFixture sql)
         });
 
         var articles = await app.WithDbAsync(db =>
-            new ScoreRepository(db).ListArticlesAsync(0, Now.AddDays(-60), count: 10, Model, Ct));
+            new ScoreRepository(db).ListArticlesAsync(0, count: 10, Model, Ct));
 
         Assert.Equal([embedding, null], articles.Select(article => article.Embedding));
     }

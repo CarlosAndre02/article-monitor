@@ -3,6 +3,7 @@ using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Application.Pages;
+using ArticleMonitor.Application.Retention;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
 using ArticleMonitor.Domain.Sources;
@@ -330,7 +331,8 @@ public class CollectSourceTests
         var options = Options.Create(_options);
         var reader = new ArticleContentReader(_fallback, options, _clock, NullLogger<ArticleContentReader>.Instance);
         var ingestor = new ArticleIngestor(_pages, reader, _articles, _clock);
-        var harvester = new SourceHarvester(_articles, ingestor, options, _clock);
+        var harvester = new SourceHarvester(
+            _articles, ingestor, options, Options.Create(new RetentionOptions()), _clock);
         return new CollectSource(harvester, _runs, new FakeUnitOfWork(), _clock, options, _alerts, _logger);
     }
 

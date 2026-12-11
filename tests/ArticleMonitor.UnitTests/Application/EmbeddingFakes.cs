@@ -99,7 +99,7 @@ internal sealed class InMemoryEmbeddingRepository : IEmbeddingRepository
     }
 
     public Task<IReadOnlyList<ArticleToEmbed>> ListArticlesToEmbedAsync(
-        string model, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken)
+        string model, int count, CancellationToken cancellationToken)
     {
         var lastEmbedded = Embeddings.Values
             .Where(embedding => embedding.Model == model)
@@ -110,7 +110,7 @@ internal sealed class InMemoryEmbeddingRepository : IEmbeddingRepository
         return Task.FromResult<IReadOnlyList<ArticleToEmbed>>(
         [
             .. Articles
-                .Where(article => article.Id > lastEmbedded && article.CollectedAt >= collectedSince)
+                .Where(article => article.Id > lastEmbedded)
                 .OrderBy(article => article.Id)
                 .Take(count),
         ]);

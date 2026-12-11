@@ -43,17 +43,19 @@ internal sealed class InMemoryScoreRepository : IScoreRepository
             [.. _keywords.Where(keyword => keyword.Status == KeywordStatus.Ready).OrderBy(keyword => keyword.Id)]);
     }
 
-    /// <summary>The embedding model is the database's concern: an article here has the rule's or none.</summary>
+    /// <summary>
+    /// The embedding model and the expired articles are the database's concern: an article here has the rule's
+    /// embedding or none, and is not expired.
+    /// </summary>
     public Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
         long afterId,
-        DateTimeOffset collectedSince,
         int count,
         string embeddingModel,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ArticleToScore>>(
         [
             .. Articles
-                .Where(article => article.Id > afterId && article.CollectedAt >= collectedSince)
+                .Where(article => article.Id > afterId)
                 .OrderBy(article => article.Id)
                 .Take(count),
         ]);

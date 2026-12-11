@@ -9,7 +9,7 @@ O modelo de domínio, compartilhado por todas as features. As regras de negócio
 Ela tem dois tipos de objeto:
 
 - **Entidades** (`Source`, `Article`, `CollectionRun`, `Keyword`, `ArticleKeywordScore`, `ArticleEmbedding`, `KeywordChannel`): têm identidade e ciclo de vida. As propriedades têm `private set` e só mudam por métodos que preservam as invariantes. Uma execução fechada não fecha de novo; a marca d'água nunca anda para trás.
-- **Value objects** (`SourceKey`, `CanonicalUrl`, `UrlHash`, `ArticleHeadline`, `KeywordText`, `KeywordDescription`, `KeywordTerm`, `TermCloud`, `LexicalScore`, `TermMatch`, `Embedding`, `RelevanceWeights`, `RelevanceScore`): são imutáveis, comparados por valor e validados na criação. Não existe instância inválida.
+- **Value objects** (`SourceKey`, `CanonicalUrl`, `UrlHash`, `ArticleHeadline`, `KeywordText`, `KeywordDescription`, `KeywordTerm`, `TermCloud`, `LexicalScore`, `TermMatch`, `Embedding`, `RelevanceWeights`, `RelevanceScore`, `RetentionPolicy`): são imutáveis, comparados por valor e validados na criação. Não existe instância inválida.
 
 | Objeto | Invariante |
 | --- | --- |
@@ -17,7 +17,8 @@ Ela tem dois tipos de objeto:
 | `CanonicalUrl` | URL absoluta http(s), normalizada (ver [Identidade do artigo](features/coleta.md#identidade-do-artigo)), até 2.048 caracteres |
 | `UrlHash` | SHA-256 da URL canônica (32 bytes), igualdade por conteúdo |
 | `ArticleHeadline` | Título obrigatório; espaços colapsados; título truncado em 500 caracteres e lead em 2.000 |
-| `Article` | Criado só por `Article.Collect`; sem texto, fica `LeadOnly` |
+| `Article` | Criado só por `Article.Collect`; sem texto, fica `LeadOnly`; `Expired` não tem texto (a retenção o tira em lote, e o banco garante a regra com uma check constraint) |
+| `RetentionPolicy` | Janela maior que zero; folgas não negativas, somadas à janela, então os cortes ficam sempre em ordem; limiar de 0 a 1 (ver [Retenção](features/retencao.md#configuração)) |
 | `Source` | A marca d'água só avança |
 | `CollectionRun` | Contadores só mudam por `Record*`; fecha uma única vez (`Finish`, `Abort` ou `Interrupt`); o conteúdo degradado é julgado no `Finish`, pela `DegradedContentRule`, e fica falso numa execução abortada ou interrompida |
 | `CollectionSchedule` | Pelo menos um horário; horários interpretados no fuso configurado; horários inexistentes por horário de verão são pulados |

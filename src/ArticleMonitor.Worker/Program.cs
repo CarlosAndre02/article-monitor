@@ -20,6 +20,7 @@ builder.Services
     .AddTermCloudGeneration()
     .AddEmbeddingGeneration()
     .AddRelevanceScoring()
+    .AddArticleRetention()
     .AddInfrastructure(builder.Configuration)
     .AddLlm()
     .AddEmbeddings()
@@ -49,6 +50,7 @@ builder.Services.AddHostedService<CollectionScheduler>();
 builder.Services.AddHostedService<TermCloudWorker>();
 builder.Services.AddHostedService<EmbeddingWorker>();
 builder.Services.AddHostedService<ScoringWorker>();
+builder.Services.AddHostedService<RetentionWorker>();
 
 await builder.Build().RunAsync();
 return 0;

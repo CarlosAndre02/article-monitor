@@ -42,12 +42,17 @@ public sealed class DiscoveryStopPolicy
     /// <summary>Articles published before this instant are not wanted.</summary>
     public DateTimeOffset LowerBound { get; }
 
-    public static DiscoveryStopPolicy For(Source source, CollectionOptions options, DateTimeOffset now)
+    /// <summary>
+    /// Goes back to a little before the watermark, or the initial lookback on a first run, but never past the
+    /// <paramref name="retentionWindow"/>: an older article would only take room until the retention removes it.
+    /// </summary>
+    public static DiscoveryStopPolicy For(
+        Source source, CollectionOptions options, TimeSpan retentionWindow, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(options);
 
-        var oldestAllowed = now - options.RetentionWindow;
+        var oldestAllowed = now - retentionWindow;
         var preferred = source.Watermark is { } watermark
             ? watermark - options.WatermarkOverlap
             : now - options.InitialLookback;

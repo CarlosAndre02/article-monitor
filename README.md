@@ -88,6 +88,8 @@ dotnet run --project src/ArticleMonitor.Worker -- articles 5    # N from 1 to 50
 
 The worker also scores every article for every keyword with a term cloud, new articles and the ones already stored: a lexical score by the terms ([docs/features/score-lexical.md](docs/features/score-lexical.md)), combined into the relevance with the similarity of their embeddings ([docs/features/relevancia.md](docs/features/relevancia.md)). The embedding model is in the `Embedding` section of `appsettings.json` and the weights of the relevance in `Relevance`.
 
+Once a day, and when it starts, the worker applies the retention in the `Retention` section: articles lose their text and embedding after the window, a little later when relevant, and are removed after both graces ([docs/features/retencao.md](docs/features/retencao.md)).
+
 To calibrate the relevance, print the latest articles for a keyword with their relevance, its parts and what matched where. The embeddings are made on the spot and nothing is stored. Configuration switches try other weights on the same articles:
 
 ```bash

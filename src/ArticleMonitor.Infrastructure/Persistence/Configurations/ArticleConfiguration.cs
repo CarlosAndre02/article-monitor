@@ -12,7 +12,10 @@ internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
 
     public void Configure(EntityTypeBuilder<Article> builder)
     {
-        builder.ToTable("Articles");
+        // The retention expires articles with a bulk update, which does not go through the entity.
+        builder.ToTable("Articles", table => table.HasCheckConstraint(
+            "CK_Articles_ExpiredContent",
+            $"[ContentStatus] <> '{nameof(ContentStatus.Expired)}' OR [Content] IS NULL"));
         builder.HasKey(article => article.Id);
 
         builder.Property(article => article.Url).HasMaxLength(CanonicalUrl.MaxLength).IsRequired();
@@ -35,5 +38,8 @@ internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
             .HasForeignKey(article => article.SourceId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(article => new { article.SourceId, article.PublishedAt });
+
+        // The retention's two reads: the articles not expired past the window, the expired ones past the last cutoff.
+        builder.HasIndex(article => new { article.ContentStatus, article.CollectedAt });
     }
 }

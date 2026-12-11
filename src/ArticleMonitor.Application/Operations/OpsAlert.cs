@@ -58,3 +58,6 @@ public sealed record EmbeddingStalledAlert(int Failures) : OpsAlert;
 
 /// <summary>The embedding works again after a stall.</summary>
 public sealed record EmbeddingRecoveredAlert(int Failures) : OpsAlert;
+
+/// <summary>The retention failed this many times in a row: the database keeps growing.</summary>
+public sealed record RetentionFailedAlert(int Failures) : OpsAlert;

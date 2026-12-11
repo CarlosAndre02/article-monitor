@@ -99,18 +99,25 @@ O Discord foi escolhido porque canais e threads organizam o histórico por tema,
 
 ### R8. Retenção
 
-O banco ocupa no máximo 1 GB. A retenção é por tempo, e não pelos "N últimos registros", porque as fontes têm volumes muito diferentes.
+O banco ocupa no máximo 1 GB. O bot existe para os artigos do momento, e o histórico do que foi enviado fica no próprio canal do Discord. Por isso nenhum artigo fica para sempre, nem os relevantes. A retenção é por tempo, contado da coleta, e não pelos "N últimos registros", porque as fontes têm volumes muito diferentes.
 
-| Artigos | O que fica | Por quanto tempo |
+| Idade | Artigo relevante para nenhuma palavra | Artigo relevante (relevância a partir do limiar em alguma palavra) |
 | --- | --- | --- |
-| Relevantes (relevância acima do limiar ou com 👍) | Tudo | Para sempre |
-| Demais, dentro da janela | Texto, embedding e metadados | 60 dias; é onde o match retroativo funciona |
-| Demais, após a janela | Só metadados | Enquanto a deduplicação precisar deles |
+| Até a janela (14 dias) | Texto, embedding e metadados | Texto, embedding e metadados |
+| Até a folga dos relevantes (+7 dias) | Só metadados e scores | Texto, embedding e metadados |
+| Até a folga dos metadados (+7 dias) | Só metadados e scores | Só metadados e scores |
+| Depois | Apagado | Apagado |
 
-- Após a janela, o match retroativo de uma palavra nova só alcança o título.
+Cada fase tem um motivo:
+- **Janela:** um histórico pequeno, onde uma palavra nova encontra artigos já coletados (match retroativo).
+- **Folga dos relevantes:** um reprocessamento, que é raro, ainda alcança os relevantes um pouco mais antigos.
+- **Folga dos metadados:** o artigo ainda aparece na busca e ainda pode ser entregue a um canal.
+
+Critérios de aceite:
+- Um artigo só tem a relevância julgada depois que todas as palavras com nuvem o pontuaram. Uma palavra nova ou um reprocessamento não fazem um artigo relevante expirar.
 - Um artigo que era relevante só por uma palavra removida volta à regra dos demais.
-- O limiar de relevância da retenção vem de configuração.
-- Os metadados não podem ficar para sempre: crescem ~180 MB por ano e acabariam estourando a meta. A deduplicação só precisa do hash enquanto o artigo pode reaparecer num feed.
+- A deduplicação não perde artigos: a coleta nunca aceita um item publicado antes da janela, e o artigo só é apagado depois das duas folgas.
+- As durações e o limiar de relevância vêm de configuração.
 - A estimativa de tamanho por artigo está em [analyses/stack-dotnet.md](adr/analyses/stack-dotnet.md#armazenamento).
 
 ### R9. Operação
@@ -119,7 +126,7 @@ O worker roda sozinho, sem ninguém acompanhando. Um problema precisa ser perceb
 
 Critérios de aceite:
 - Os logs sobrevivem ao fim do processo, e os de uma execução são encontrados a partir da linha dela em `CollectionRuns` ([observability.md](observability.md)).
-- Uma falha que pede ação chega a uma pessoa sem que ela abra os logs: execução com falha ou possível lacuna, conteúdo degradado, robots.txt inacessível, nuvem de termos que esgotou as tentativas e embedding parado, com um aviso quando ele volta. O aviso vai por webhook do Discord e leva a fonte e os contadores, nunca título ou trecho de matéria, que são texto não confiável (R6).
+- Uma falha que pede ação chega a uma pessoa sem que ela abra os logs: execução com falha ou possível lacuna, conteúdo degradado, robots.txt inacessível, nuvem de termos que esgotou as tentativas, embedding parado, com um aviso quando ele volta, e retenção que falha seguidamente. O aviso vai por webhook do Discord e leva a fonte e os contadores, nunca título ou trecho de matéria, que são texto não confiável (R6).
 - Um alerta que não consegue ser enviado fica no log e não interrompe a coleta nem o resto do worker.
 - O `/status` do Discord mostra, a quem administra o servidor, a última execução de cada fonte, as palavras por estado e os artigos esperando o embedding.
 - Sem webhook configurado, o worker roda normalmente, sem avisos.
@@ -140,4 +147,3 @@ Cada uma vira um [ADR](adr/README.md) quando for decidida.
 
 - Hospedagem (VPS, servidor local, Docker).
 - Fontes e feeds além do G1.
-- Por quanto tempo manter os metadados após a janela de retenção.

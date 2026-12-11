@@ -1,6 +1,6 @@
 # Relevância
 
-O worker gera um embedding, um vetor que representa o sentido do texto, para cada palavra-chave `Ready` e para cada artigo da janela de retenção. Ao pontuar um par artigo × palavra que deu match lexical, combina o score lexical com a similaridade entre os dois embeddings numa relevância de 0 a 1. A relevância é gravada com as duas partes e com a explicação dos termos.
+O worker gera um embedding, um vetor que representa o sentido do texto, para cada palavra-chave `Ready` e para cada artigo que a [retenção](retencao.md) ainda não expirou. Ao pontuar um par artigo × palavra que deu match lexical, combina o score lexical com a similaridade entre os dois embeddings numa relevância de 0 a 1. A relevância é gravada com as duas partes e com a explicação dos termos.
 
 - **Requisitos atendidos:** [R5](../requirements.md#r5-relevância).
 - **Decisões:** [ADR 0011](../adr/0011-embeddinggemma-local.md) (o modelo, local pelo Ollama), [0012](../adr/0012-composicao-da-relevancia.md) (a fórmula, a espera pelo embedding e a versão da regra) e [0010](../adr/0010-score-por-cursor-de-palavra.md) (cursor por palavra e reprocessamento).
@@ -29,8 +29,8 @@ O worker gera um embedding, um vetor que representa o sentido do texto, para cad
 
 `EmbeddingGeneration` (Application) e `EmbeddingRepository` (Infrastructure).
 
-- Depois das palavras, os artigos são embutidos em lotes de 32, em ordem de `Id`, só os coletados dentro de `Collector:RetentionWindow`.
-- **Seleção:** cada lote começa acima do maior `ArticleId` já embutido com o modelo. Os artigos são embutidos em ordem, então todo artigo abaixo dele já tem embedding ou está fora da janela. A leitura são dois seeks, um no índice `(Model, ArticleId)` e outro na chave de `Articles`, e custa o mesmo com qualquer volume.
+- Depois das palavras, os artigos são embutidos em lotes de 32, em ordem de `Id`, só os não expirados ([ADR 0016](../adr/0016-processamento-pelos-artigos-nao-expirados.md)).
+- **Seleção:** cada lote começa acima do maior `ArticleId` já embutido com o modelo. Os artigos são embutidos em ordem, então todo artigo abaixo dele já tem embedding ou expirou. A leitura são dois seeks, um no índice `(Model, ArticleId)` e outro na chave de `Articles`, e custa o mesmo com qualquer volume.
 - **Assentamento:** o lote termina no primeiro artigo coletado há menos de 1 minuto (`ArticleSettling`), pelo mesmo motivo do [score](score-lexical.md#1-seleção-do-lote): o ponto de partida não pode passar por cima de um `Id` menor ainda sendo gravado.
 - **Texto:** título e lead, no formato do modelo: `title: {título} | text: {lead}`. **Sem lead**, o título faz as duas vezes (`EmbeddingPrompt`). O corpo fica de fora, para que um artigo `LeadOnly` seja comparável aos demais.
 - **Tabela `ArticleEmbeddings`:** uma linha por artigo, com o vetor numa coluna `vector(256)` e o rótulo do modelo. Remover o artigo remove a linha (`ON DELETE CASCADE`). Um embedding de outro modelo é substituído.

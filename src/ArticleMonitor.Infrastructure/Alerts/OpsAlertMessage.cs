@@ -27,6 +27,9 @@ internal static class OpsAlertMessage
             + "pontuados. O Ollama está no ar?",
         EmbeddingRecoveredAlert recovered =>
             $"✅ O embedding voltou a funcionar, depois de {recovered.Failures} falhas seguidas.",
+        RetentionFailedAlert retention =>
+            $"⚠️ A retenção falhou {retention.Failures} vezes seguidas: o banco continua crescendo. "
+            + "Veja os logs do worker.",
         _ => throw new ArgumentOutOfRangeException(nameof(alert), alert.GetType().Name, "Unknown alert."),
     };
 

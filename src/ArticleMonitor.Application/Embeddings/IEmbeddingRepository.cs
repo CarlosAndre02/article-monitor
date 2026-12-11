@@ -13,12 +13,12 @@ public interface IEmbeddingRepository
     Task<IReadOnlyList<Keyword>> ListKeywordsToEmbedAsync(string model, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Up to <paramref name="count"/> articles above the last one embedded with <paramref name="model"/>, collected at
-    /// or after <paramref name="collectedSince"/>, in id order. The articles are embedded in id order, so every one
-    /// below the last embedded already has its embedding or is out of the window.
+    /// Up to <paramref name="count"/> articles not expired above the last one embedded with <paramref name="model"/>,
+    /// in id order. The articles are embedded in id order, so every one below the last embedded already has its
+    /// embedding or is expired.
     /// </summary>
     Task<IReadOnlyList<ArticleToEmbed>> ListArticlesToEmbedAsync(
-        string model, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken);
+        string model, int count, CancellationToken cancellationToken);
 
     /// <summary>Nothing is saved when the keyword changed or was removed since it was read.</summary>
     Task<SaveKeywordResult> TrySaveKeywordAsync(Keyword keyword, CancellationToken cancellationToken);

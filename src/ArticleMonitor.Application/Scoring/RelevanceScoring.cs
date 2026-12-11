@@ -1,12 +1,10 @@
 using System.Diagnostics;
 using ArticleMonitor.Application.Articles;
-using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Domain.Scoring;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace ArticleMonitor.Application.Scoring;
 
@@ -30,7 +28,6 @@ public sealed partial class RelevanceScoring(
     IServiceScopeFactory scopeFactory,
     ITextAnalyzer analyzer,
     ScoringRule rule,
-    IOptions<CollectionOptions> collection,
     TimeProvider clock,
     ILogger<RelevanceScoring> logger) : IRelevanceScoring
 {
@@ -98,7 +95,6 @@ public sealed partial class RelevanceScoring(
         var now = clock.GetUtcNow();
         var articles = await repository.ListArticlesAsync(
             keywords.Min(keyword => keyword.ScoredThroughArticleId),
-            now - collection.Value.RetentionWindow,
             BatchSize,
             rule.EmbeddingModel,
             cancellationToken);

@@ -89,10 +89,11 @@ public class EmbeddingRepositoryTests(SqlServerFixture sql)
     }
 
     [Fact]
-    public async Task Articles_are_listed_above_the_last_one_embedded_with_the_model_within_the_window()
+    public async Task Articles_not_expired_are_listed_above_the_last_one_embedded_with_the_model()
     {
         await using var app = await TestApplication.StartAsync(sql, Ct);
-        var ids = await ScoringData.AddArticlesAsync(app, Now.AddDays(-61), Now, Now, Now);
+        var ids = await ScoringData.AddArticlesAsync(app, Now, Now, Now, Now);
+        await ScoringData.ExpireAsync(app, ids[0]);
         await SaveArticlesAsync(
             app,
             ArticleEmbedding.Record(ids[1], ScoringData.Vector(axis: 0), Model),
@@ -110,7 +111,7 @@ public class EmbeddingRepositoryTests(SqlServerFixture sql)
         var articleId = (await ScoringData.AddArticlesAsync(app, Now))[0];
 
         var articles = await app.WithDbAsync(db =>
-            new EmbeddingRepository(db).ListArticlesToEmbedAsync(Model, Now.AddDays(-60), count: 10, Ct));
+            new EmbeddingRepository(db).ListArticlesToEmbedAsync(Model, count: 10, Ct));
 
         Assert.Equal([new(articleId, "Título 0", null, Now)], articles);
     }
@@ -185,7 +186,7 @@ public class EmbeddingRepositoryTests(SqlServerFixture sql)
 
     private static async Task<long[]> ListArticleIdsAsync(TestApplication app, string model, int count) =>
         (await app.WithDbAsync(db =>
-            new EmbeddingRepository(db).ListArticlesToEmbedAsync(model, Now.AddDays(-60), count, Ct)))
+            new EmbeddingRepository(db).ListArticlesToEmbedAsync(model, count, Ct)))
         .Select(article => article.Id)
         .ToArray();
 }

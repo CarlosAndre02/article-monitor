@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Channels;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Persistence;
+using ArticleMonitor.Application.Retention;
 using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Channels;
@@ -201,12 +202,11 @@ internal sealed class ScoreRepository(ArticleMonitorDbContext db) : IScoreReposi
     // Seeks the clustered key: a batch costs the same at any depth.
     public async Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
         long afterId,
-        DateTimeOffset collectedSince,
         int count,
         string embeddingModel,
         CancellationToken cancellationToken) =>
         await db.Articles.AsNoTracking()
-            .Where(article => article.Id > afterId && article.CollectedAt >= collectedSince)
+            .Where(article => article.Id > afterId && article.ContentStatus != ContentStatus.Expired)
             .OrderBy(article => article.Id)
             .Take(count)
             .Select(article => new ArticleToScore(
@@ -276,14 +276,14 @@ internal sealed class EmbeddingRepository(ArticleMonitorDbContext db) : IEmbeddi
 
     // Two seeks: the last embedded id on the (Model, ArticleId) index, then the clustered key of the articles.
     public async Task<IReadOnlyList<ArticleToEmbed>> ListArticlesToEmbedAsync(
-        string model, DateTimeOffset collectedSince, int count, CancellationToken cancellationToken)
+        string model, int count, CancellationToken cancellationToken)
     {
         var lastEmbedded = await db.ArticleEmbeddings
             .Where(embedding => embedding.Model == model)
             .MaxAsync(embedding => (long?)embedding.ArticleId, cancellationToken) ?? 0;
 
         return await db.Articles.AsNoTracking()
-            .Where(article => article.Id > lastEmbedded && article.CollectedAt >= collectedSince)
+            .Where(article => article.Id > lastEmbedded && article.ContentStatus != ContentStatus.Expired)
             .OrderBy(article => article.Id)
             .Take(count)
             .Select(article => new ArticleToEmbed(article.Id, article.Title, article.Lead, article.CollectedAt))
@@ -333,6 +333,59 @@ internal sealed class EmbeddingRepository(ArticleMonitorDbContext db) : IEmbeddi
             db.ChangeTracker.AcceptAllChanges();
             return SaveKeywordResult.Saved;
         });
+}
+
+internal sealed class RetentionRepository(ArticleMonitorDbContext db) : IRetentionRepository
+{
+    public Task<int> ExpireAsync(ExpiryCriteria criteria, int count, CancellationToken cancellationToken) =>
+        // A transaction of our own must run inside the retry strategy.
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+            // A seek on the (ContentStatus, CollectedAt) index; the relevance on the scores' ArticleId index.
+            var ids = await db.Articles
+                .Where(article => article.ContentStatus != ContentStatus.Expired
+                    && article.Id <= criteria.ThroughArticleId)
+                .Where(article => article.CollectedAt < criteria.RelevantContentCutoff
+                    || (article.CollectedAt < criteria.ContentCutoff
+                        && !db.ArticleKeywordScores.Any(score =>
+                            score.ArticleId == article.Id && score.Relevance >= criteria.MinRelevance)))
+                .OrderBy(article => article.Id)
+                .Take(count)
+                .Select(article => article.Id)
+                .ToListAsync(cancellationToken);
+            if (ids.Count == 0) return 0;
+
+            await db.ArticleEmbeddings
+                .Where(embedding => ids.Contains(embedding.ArticleId))
+                .ExecuteDeleteAsync(cancellationToken);
+            await db.Articles
+                .Where(article => ids.Contains(article.Id))
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(article => article.Content, (string?)null)
+                        .SetProperty(article => article.ContentStatus, ContentStatus.Expired),
+                    cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return ids.Count;
+        });
+
+    // The scores and the embedding go with the article through ON DELETE CASCADE.
+    public async Task<int> DeleteExpiredAsync(
+        DateTimeOffset collectedBefore, int count, CancellationToken cancellationToken) =>
+        await db.Articles
+            .Where(article => article.ContentStatus == ContentStatus.Expired && article.CollectedAt < collectedBefore)
+            .OrderBy(article => article.Id)
+            .Take(count)
+            .ExecuteDeleteAsync(cancellationToken);
+
+    // New articles go to the end of the clustered key, so the room an expired text leaves in an older page is only
+    // reused once the pages are compacted. REORGANIZE runs online and can be stopped without losing what it did.
+    public async Task CompactAsync(CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER INDEX [PK_Articles] ON [Articles] REORGANIZE WITH (LOB_COMPACTION = ON)", cancellationToken);
 }
 
 internal static class SqlServerErrors

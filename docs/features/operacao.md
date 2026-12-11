@@ -1,10 +1,10 @@
 # Operação: alertas e `/status`
 
-O worker avisa num canal do Discord, o `#ops`, quando algo pede ação: uma coleta que falhou ou pode ter perdido artigos, conteúdo degradado, uma nuvem que esgotou as tentativas ou o embedding parado. O `/status` do bot mostra, a qualquer momento, a última execução de cada fonte e o que espera no pipeline.
+O worker avisa num canal do Discord, o `#ops`, quando algo pede ação: uma coleta que falhou ou pode ter perdido artigos, conteúdo degradado, uma nuvem que esgotou as tentativas, o embedding parado ou a retenção falhando. O `/status` do bot mostra, a qualquer momento, a última execução de cada fonte e o que espera no pipeline.
 
 - **Requisitos atendidos:** [R9](../requirements.md#r9-operação).
 - **Decisões:** [ADR 0015](../adr/0015-alertas-por-webhook-do-worker.md) (o worker posta por webhook) e [0014](../adr/0014-entrega-aos-canais-pelo-bot.md) (o `/status` vem pela API, como as entregas aos canais).
-- **Features usadas:** o registro das execuções da [coleta](coleta.md#5-fechamento-da-execução), as tentativas da [nuvem](nuvem-de-termos.md) e a espera do [embedding](relevancia.md).
+- **Features usadas:** o registro das execuções da [coleta](coleta.md#5-fechamento-da-execução), as tentativas da [nuvem](nuvem-de-termos.md), a espera do [embedding](relevancia.md) e a [retenção](retencao.md).
 
 ## 1. Alertas
 
@@ -16,12 +16,14 @@ O worker avisa num canal do Discord, o `#ops`, quando algo pede ação: uma cole
 | Nuvem que esgotou as tentativas | `TermCloudGeneration` (Application) | Quando a palavra vira `Failed` e a gravação passa, nos dois caminhos: a 5ª falha e as tentativas que nunca gravaram resultado |
 | Embedding parado | `EmbeddingWorker` (Worker) | Na 5ª falha seguida, uma vez só |
 | Embedding de volta | `EmbeddingWorker` (Worker) | Na primeira passada que funciona depois de um alerta de parada |
+| Retenção falhando | `RetentionWorker` (Worker) | Na 3ª falha seguida, uma vez só ([Retenção](retencao.md#5-agenda-e-falhas)) |
 
 - **O que precisa de atenção** é regra do Domain (`CollectionRun.NeedsAttention`): `Failed`, `PossibleGap` ou `DegradedContent`.
 - **Não alertam:**
   - uma execução `PartiallySucceeded` sem lacuna nem degradação, porque uma página com erro é comum e já está no log;
   - uma `Interrupted`, porque é o desligamento normal e a próxima execução cobre a mesma janela;
-  - as falhas do embedding antes da 5ª, porque o Ollama reiniciando não pede ninguém.
+  - as falhas do embedding antes da 5ª, porque o Ollama reiniciando não pede ninguém;
+  - as duas primeiras falhas seguidas da retenção, porque logo depois do boot o banco pode ainda não estar no ar.
 - **robots.txt inacessível** não tem alerta próprio: um 5xx do robots.txt bloqueia o host inteiro, e a execução fecha `Failed` ou com conteúdo degradado.
 - O alerta sai depois de gravado o que ele descreve, então nunca aponta para uma execução que não existe.
 
@@ -50,6 +52,7 @@ Logs no Seq: `RunId = 57`
 ⚠️ A nuvem da palavra 7 (Selic) falhou depois de 5 tentativas: o modelo não respondeu a tempo. Gere de novo com `/palavra nuvem`.
 ⚠️ O embedding falhou 5 vezes seguidas: artigos e palavras novos não estão sendo pontuados. O Ollama está no ar?
 ✅ O embedding voltou a funcionar, depois de 7 falhas seguidas.
+⚠️ A retenção falhou 3 vezes seguidas: o banco continua crescendo. Veja os logs do worker.
 ```
 
 - **Só o que é confiável:** a chave da fonte (vem do código), os contadores e o `RunId`, que leva aos logs da execução ([observability.md](../observability.md#escopo-da-execução)). Nunca título, trecho ou o resumo de erros da execução, que trazem texto das fontes.

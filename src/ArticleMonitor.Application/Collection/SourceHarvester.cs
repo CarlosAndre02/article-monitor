@@ -1,5 +1,6 @@
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Persistence;
+using ArticleMonitor.Application.Retention;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Collection;
@@ -12,6 +13,7 @@ public sealed class SourceHarvester(
     IArticleRepository articles,
     ArticleIngestor ingestor,
     IOptions<CollectionOptions> options,
+    IOptions<RetentionOptions> retention,
     TimeProvider clock)
 {
     // Known-article lookups are batched to avoid one database round trip per listed article.
@@ -31,7 +33,7 @@ public sealed class SourceHarvester(
 
         var now = clock.GetUtcNow();
         var context = new DiscoveryContext(scope.Source.DiscoveryState);
-        var policy = DiscoveryStopPolicy.For(scope.Source, options.Value, now);
+        var policy = DiscoveryStopPolicy.For(scope.Source, options.Value, retention.Value.Window, now);
         var progress = new HarvestProgress(now);
 
         var listing = scope.Module.Discoverer.DiscoverAsync(context, cancellationToken).Chunk(LookupBatchSize);

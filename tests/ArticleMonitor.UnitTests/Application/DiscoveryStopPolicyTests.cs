@@ -9,6 +9,7 @@ public class DiscoveryStopPolicyTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset LowerBound = Now.AddDays(-2);
+    private static readonly TimeSpan RetentionWindow = TimeSpan.FromDays(14);
 
     // Articles at or before it were collected by completed runs.
     private static readonly DateTimeOffset Watermark = Now;
@@ -18,7 +19,7 @@ public class DiscoveryStopPolicyTests
     {
         var options = new CollectionOptions { InitialLookback = TimeSpan.FromDays(7) };
 
-        var policy = DiscoveryStopPolicy.For(Source.Register(SourceKey.From("g1")), options, Now);
+        var policy = DiscoveryStopPolicy.For(Source.Register(SourceKey.From("g1")), options, RetentionWindow, Now);
 
         Assert.Equal(Now.AddDays(-7), policy.LowerBound);
     }
@@ -29,7 +30,7 @@ public class DiscoveryStopPolicyTests
         var source = SourceWithWatermark(Now.AddHours(-4));
         var options = new CollectionOptions { WatermarkOverlap = TimeSpan.FromHours(2) };
 
-        var policy = DiscoveryStopPolicy.For(source, options, Now);
+        var policy = DiscoveryStopPolicy.For(source, options, RetentionWindow, Now);
 
         Assert.Equal(Now.AddHours(-6), policy.LowerBound);
     }
@@ -38,11 +39,9 @@ public class DiscoveryStopPolicyTests
     public void Never_goes_back_further_than_the_retention_window()
     {
         var source = SourceWithWatermark(Now.AddDays(-100));
-        var options = new CollectionOptions { RetentionWindow = TimeSpan.FromDays(60) };
+        var policy = DiscoveryStopPolicy.For(source, new CollectionOptions(), RetentionWindow, Now);
 
-        var policy = DiscoveryStopPolicy.For(source, options, Now);
-
-        Assert.Equal(Now.AddDays(-60), policy.LowerBound);
+        Assert.Equal(Now - RetentionWindow, policy.LowerBound);
     }
 
     [Fact]

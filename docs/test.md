@@ -29,11 +29,10 @@ Verifica **uma unidade de comportamento isolada** do mundo externo: sem banco, r
 public void Never_goes_back_further_than_the_retention_window()
 {
     var source = SourceWithWatermark(Now.AddDays(-100));
-    var options = new CollectionOptions { RetentionWindow = TimeSpan.FromDays(60) };
 
-    var policy = DiscoveryStopPolicy.For(source, options, Now);
+    var policy = DiscoveryStopPolicy.For(source, new CollectionOptions(), TimeSpan.FromDays(14), Now);
 
-    Assert.Equal(Now.AddDays(-60), policy.LowerBound);
+    Assert.Equal(Now.AddDays(-14), policy.LowerBound);
 }
 ```
 
@@ -197,15 +196,18 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `RelevanceScorerTests` | A fórmula com os exemplos do spike, o corte da similaridade, o piso de título e o arredondamento. **Property-based**: a relevância fica entre 0 e 1 e nunca cai quando a similaridade sobe |
 | `RelevanceWeightsTests` | Faixas dos parâmetros e `SimilarityLow` menor que `SimilarityHigh` |
 | `LuceneTextAnalyzerTests` | Flexão, caixa e acento dão o mesmo token, inclusive a ordem stemmer → acentos; nenhum match dentro de outra palavra; stopwords mantidas; texto sem palavras; idioma sem stemmer |
-| `RelevanceScoringTests` | Caso de uso com o analisador real: explicação por campo com as partes da relevância, palavras sem nuvem ou sem embedding nunca pontuadas, lote que para no primeiro artigo sem embedding, embedding de outro modelo ignorado, artigos `LeadOnly` e sem lead, retroativo só na janela, cada artigo analisado uma vez para várias palavras, palavra nova sem repontuar as em dia, assentamento sem pular `Id`, reprocessamento quando a regra ou a configuração muda, piso de gravação, lote descartado refeito e log da passada |
+| `RelevanceScoringTests` | Caso de uso com o analisador real: explicação por campo com as partes da relevância, palavras sem nuvem ou sem embedding nunca pontuadas, lote que para no primeiro artigo sem embedding, embedding de outro modelo ignorado, artigos `LeadOnly` e sem lead, retroativo nos artigos já gravados, cada artigo analisado uma vez para várias palavras, palavra nova sem repontuar as em dia, assentamento sem pular `Id`, reprocessamento quando a regra ou a configuração muda, piso de gravação, lote descartado refeito e log da passada |
 | `ArticleExcerptTests` | Trecho do lead: sem lead, lead curto inteiro, corte no último espaço com reticências, corte no limite sem espaço e sem partir um caractere. **Property-based**: o trecho é o começo do lead e nunca passa do limite |
 | `RelevantArticleSearchTests` | Palavra inexistente ou sem nuvem não consulta os artigos; limiar pedido ou o padrão; limiar fora da faixa é bug de quem chama |
 | `ScoringRuleTests` | A versão da regra muda com cada parâmetro, o modelo e `LexicalScorer.Version`, e é a mesma em qualquer processo |
-| `EmbeddingGenerationTests` | Artigo com título e sem lead e palavra sem descrição embutidos e gravados; só palavras `Ready` sem embedding do modelo; lotes em ordem dentro da janela e do assentamento; log com o tempo de cada lote e de cada palavra; falha do modelo que não grava nada, registra o motivo e não pula nada; gravação descartada por corrida |
+| `EmbeddingGenerationTests` | Artigo com título e sem lead e palavra sem descrição embutidos e gravados; só palavras `Ready` sem embedding do modelo; lotes em ordem e dentro do assentamento; log com o tempo de cada lote e de cada palavra; falha do modelo que não grava nada, registra o motivo e não pula nada; gravação descartada por corrida |
 | `EmbeddingPromptTests` | Formato do texto do artigo e da palavra para o embeddinggemma, com o título no lugar do lead ausente |
 | `OllamaTextEmbedderTests` | Vetores cortados em 256 dimensões, na ordem pedida; quantidade errada, vetor curto, NaN ou zero como resposta inválida; servidor fora, modelo recusado, timeout próprio e do cliente HTTP, cada um com seu motivo; parada de quem chama não é falha |
 | `CollectionRunTests` | Ciclo de vida da execução: status final, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes, conteúdo degradado julgado só no `Finish` pelo limite da regra, e quando a execução precisa de atenção |
 | `CollectionScheduleTests` | Próximo e último horário, fuso configurado, virada de dia, execução iniciada exatamente no horário, e vários horários perdidos resultando em uma só coleta |
+| `RetentionPolicyTests` | Os três cortes somando as folgas depois da janela, folgas zeradas e recusa de janela, folga ou limiar fora da faixa |
+| `ArticleRetentionTests` | Cortes da política passados ao repositório; só os artigos que todas as palavras `Ready` pontuaram são julgados, e uma palavra com regra antiga segura todos; lotes até um vir incompleto; compactação só depois de expirar |
+| `RetentionWorkerTests` | Passada ao iniciar e uma por dia, nova tentativa na verificação seguinte, um alerta na 3ª falha seguida, contagem zerada por um sucesso e parada sem erro |
 | `DiscoveryStopPolicyTests` | Limite de data, sequência de conhecidos (só os cobertos por execuções concluídas), teto de itens, artigos sem data e detecção de possível lacuna |
 | `ArticleContentReaderTests` | Ordem dos extratores: módulo, fallback genérico e falha, incluindo extrator que lança exceção, e aviso de extração lenta |
 | `CollectSourceTests` | Caso de uso completo com fakes: escopo de log com fonte e execução, duplicatas entre feeds, links de outro host, página com erro, robots, falha de um feed, execução interrompida, erro inesperado, fim da leitura da listagem ao parar, coleta do que uma execução não concluída deixou para trás, preservação da marca d'água e emissão do alerta de conteúdo degradado; um alerta de operação por execução com falha, lacuna ou conteúdo degradado, nenhum em sucesso ou interrupção |
@@ -276,8 +278,9 @@ Há uma pasta por composição testada, cada uma com o host que a sobe:
 | `ChannelApiTests` | Ligação com o limiar padrão, `404` para palavra inexistente e `400` com o campo; resumo que espera o score chegar à ligação, com os 10 mais relevantes até ela e listado mesmo vazio; novos a partir do limiar, do mais antigo, até serem confirmados; `409` para entrega fora de hora, de outro canal ou repetida, e para posição que volta; pausa sem entregas até ligar de novo; ligar no mesmo canal mantém o enviado, em outro recomeça; desligar e remover a palavra param as entregas; canal na listagem das palavras; `401` sem a chave |
 | `StatusApiTests` | Banco vazio; só a última execução de cada fonte, em ordem de chave, com lacuna e conteúdo degradado; fonte sem execução; palavras por estado; artigos depois do mais recente embutido; `401` sem a chave |
 | `OpenApiTests` | Especificação OpenAPI e página do Scalar servidas sem a chave em `Development`, com as rotas e o header da chave, e ausentes nos demais ambientes |
-| `ScoreRepositoryTests` | Scores gravados com as partes, o cursor e a explicação em JSON, leitura dos artigos por `Id` e janela com o embedding do modelo da regra, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
-| `EmbeddingRepositoryTests` | Ida e volta do `vector(256)` da palavra e do artigo, palavras e artigos a embutir por modelo, janela e último embutido, embedding de outro modelo substituído, lote descartado com um artigo removido, `RowVersion` da palavra e cascade ao remover o artigo |
+| `ScoreRepositoryTests` | Scores gravados com as partes, o cursor e a explicação em JSON, leitura dos artigos não expirados por `Id` com o embedding do modelo da regra, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
+| `RetentionRepositoryTests` | Expiração do não relevante depois da janela e do relevante depois da folga, sem texto e sem embedding, com título e scores mantidos; limite de `Id` julgado; lote que nunca expira o mesmo artigo duas vezes; remoção só dos expirados antes do corte, com os scores; `REORGANIZE` com o usuário da aplicação; CHECK que recusa um expirado com texto |
+| `EmbeddingRepositoryTests` | Ida e volta do `vector(256)` da palavra e do artigo, palavras e artigos a embutir por modelo, expiração e último embutido, embedding de outro modelo substituído, lote descartado com um artigo removido, `RowVersion` da palavra e cascade ao remover o artigo |
 
 O `KeywordApiTests` roda sobre o `TestServer`, que não aplica os limites do Kestrel. O `413` de corpo grande é conferido manualmente, com a API rodando ([README](../README.md#how-to-run)).
 

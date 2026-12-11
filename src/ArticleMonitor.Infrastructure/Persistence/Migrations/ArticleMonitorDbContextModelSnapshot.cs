@@ -77,9 +77,14 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.HasIndex("UrlHash")
                         .IsUnique();
 
+                    b.HasIndex("ContentStatus", "CollectedAt");
+
                     b.HasIndex("SourceId", "PublishedAt");
 
-                    b.ToTable("Articles", (string)null);
+                    b.ToTable("Articles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Articles_ExpiredContent", "[ContentStatus] <> 'Expired' OR [Content] IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("ArticleMonitor.Domain.Channels.KeywordChannel", b =>

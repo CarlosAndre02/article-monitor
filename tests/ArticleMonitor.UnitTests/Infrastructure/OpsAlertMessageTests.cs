@@ -58,6 +58,14 @@ public class OpsAlertMessageTests
     }
 
     [Fact]
+    public void A_retention_failure_says_the_database_keeps_growing()
+    {
+        Assert.Equal(
+            "⚠️ A retenção falhou 3 vezes seguidas: o banco continua crescendo. Veja os logs do worker.",
+            OpsAlertMessage.For(new RetentionFailedAlert(3)));
+    }
+
+    [Fact]
     public void The_longest_alert_fits_in_a_message()
     {
         var keyword = new string('*', KeywordText.MaxLength);

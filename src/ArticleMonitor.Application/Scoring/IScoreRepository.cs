@@ -23,12 +23,11 @@ public interface IScoreRepository
     Task<IReadOnlyList<Keyword>> ListReadyKeywordsAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Up to <paramref name="count"/> articles with an id above <paramref name="afterId"/>, collected at or after
-    /// <paramref name="collectedSince"/>, in id order, each with its embedding of <paramref name="embeddingModel"/>.
+    /// Up to <paramref name="count"/> articles not expired with an id above <paramref name="afterId"/>, in id order,
+    /// each with its embedding of <paramref name="embeddingModel"/>.
     /// </summary>
     Task<IReadOnlyList<ArticleToScore>> ListArticlesAsync(
         long afterId,
-        DateTimeOffset collectedSince,
         int count,
         string embeddingModel,
         CancellationToken cancellationToken);

@@ -4,6 +4,7 @@ using ArticleMonitor.Domain.Scoring;
 using ArticleMonitor.Domain.Sources;
 using ArticleMonitor.Infrastructure.Persistence;
 using ArticleMonitor.IntegrationTests.Collection;
+using Microsoft.EntityFrameworkCore;
 
 namespace ArticleMonitor.IntegrationTests.Scoring;
 
@@ -42,6 +43,16 @@ internal static class ScoringData
 
             return articles.Select(article => article.Id).ToArray();
         });
+
+    /// <summary>As the retention leaves an article: no text, expired.</summary>
+    public static Task ExpireAsync(TestApplication app, long articleId) =>
+        app.WithDbAsync(db => db.Articles
+            .Where(article => article.Id == articleId)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(article => article.Content, (string?)null)
+                    .SetProperty(article => article.ContentStatus, ContentStatus.Expired),
+                Ct));
 
     /// <summary>A unit vector along one axis: two different axes have similarity 0.</summary>
     public static Embedding Vector(int axis)

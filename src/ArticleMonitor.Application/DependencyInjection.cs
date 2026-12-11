@@ -3,6 +3,7 @@ using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Embeddings;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Keywords;
+using ArticleMonitor.Application.Retention;
 using ArticleMonitor.Application.Scoring;
 using ArticleMonitor.Application.Search;
 using ArticleMonitor.Application.Sources;
@@ -15,11 +16,19 @@ namespace ArticleMonitor.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Use cases of the scheduled collection. Needs the <c>Collector</c> configuration.</summary>
+    /// <summary>
+    /// Use cases of the scheduled collection. Needs the <c>Collector</c> and <c>Retention</c> configurations: nothing
+    /// older than the retention window is collected.
+    /// </summary>
     public static IServiceCollection AddCollection(this IServiceCollection services)
     {
         services.AddOptions<CollectionOptions>()
             .BindConfiguration(CollectionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<RetentionOptions>()
+            .BindConfiguration(RetentionOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -88,8 +97,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Embedding of the keywords and articles, run by the worker. Needs <see cref="AddCollection"/> (the retention
-    /// window) and an <see cref="ITextEmbedder"/>.
+    /// Embedding of the keywords and articles, run by the worker. Needs an <see cref="ITextEmbedder"/>.
     /// </summary>
     public static IServiceCollection AddEmbeddingGeneration(this IServiceCollection services)
     {
@@ -99,8 +107,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Relevance scoring, run by the worker. Needs the <c>Relevance</c> configuration, <see cref="AddCollection"/>
-    /// (the retention window), an <see cref="ITextAnalyzer"/> and an <see cref="ITextEmbedder"/> (its model).
+    /// Relevance scoring, run by the worker. Needs the <c>Relevance</c> configuration, an <see cref="ITextAnalyzer"/>
+    /// and an <see cref="ITextEmbedder"/> (its model).
     /// </summary>
     public static IServiceCollection AddRelevanceScoring(this IServiceCollection services)
     {
@@ -115,6 +123,17 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ScoringRule>();
         services.AddSingleton<IRelevanceScoring, RelevanceScoring>();
+        return services;
+    }
+
+    /// <summary>
+    /// The retention of the articles, run by the worker. Needs <see cref="AddCollection"/> (the <c>Retention</c>
+    /// configuration) and <see cref="AddRelevanceScoring"/> (the rule the stored scores were made with).
+    /// </summary>
+    public static IServiceCollection AddArticleRetention(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IArticleRetention, ArticleRetention>();
         return services;
     }
 
