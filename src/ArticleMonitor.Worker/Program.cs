@@ -4,8 +4,13 @@ using ArticleMonitor.Infrastructure.Alerts;
 using ArticleMonitor.Infrastructure.Embeddings;
 using ArticleMonitor.Infrastructure.Llm;
 using ArticleMonitor.Infrastructure.Observability;
+using ArticleMonitor.Sources.AgenciaPublica;
+using ArticleMonitor.Sources.BbcBrasil;
+using ArticleMonitor.Sources.BrasilDeFato;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
+using ArticleMonitor.Sources.ManualDoUsuario;
+using ArticleMonitor.Sources.MeioBit;
 using ArticleMonitor.Worker;
 using ArticleMonitor.Worker.Commands;
 
@@ -26,7 +31,12 @@ builder.Services
     .AddEmbeddings()
     .AddOpsAlerts()
     .AddSourcesCommon()
-    .AddG1Source();
+    .AddG1Source()
+    .AddBbcBrasilSource()
+    .AddBrasilDeFatoSource()
+    .AddAgenciaPublicaSource()
+    .AddMeioBitSource()
+    .AddManualDoUsuarioSource();
 
 if (ArticlesCommand.IsInvoked(args))
 {

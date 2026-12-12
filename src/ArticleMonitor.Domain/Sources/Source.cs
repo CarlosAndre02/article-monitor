@@ -5,18 +5,28 @@ namespace ArticleMonitor.Domain.Sources;
 /// </summary>
 public sealed class Source
 {
-    private Source(SourceKey key)
+    public const int NameMaxLength = 100;
+
+    private Source(SourceKey key, string name)
     {
         Key = key;
+        Name = CheckedName(name);
         IsEnabled = true;
     }
 
     // Used by EF Core.
-    private Source() => Key = null!;
+    private Source()
+    {
+        Key = null!;
+        Name = null!;
+    }
 
     public int Id { get; private set; }
 
     public SourceKey Key { get; private set; }
+
+    /// <summary>The name people read, e.g. "BBC News Brasil"; copied from the module's definition.</summary>
+    public string Name { get; private set; }
 
     public bool IsEnabled { get; private set; }
 
@@ -29,7 +39,10 @@ public sealed class Source
     /// <summary>Adapter-specific state (feed ETags, pagination cursors), opaque to the core.</summary>
     public string? DiscoveryState { get; private set; }
 
-    public static Source Register(SourceKey key) => new(key);
+    public static Source Register(SourceKey key, string name) => new(key, name);
+
+    /// <summary>The module's definition may rename the source between versions.</summary>
+    public void Rename(string name) => Name = CheckedName(name);
 
     public void CompleteRun(DateTimeOffset runStartedAt, DateTimeOffset? newestPublishedAt, string? discoveryState)
     {
@@ -45,4 +58,12 @@ public sealed class Source
     /// so the next run covers the same window.
     /// </summary>
     public void RecordFailedRun(DateTimeOffset runStartedAt) => LastCompletedRunStartedAt = runStartedAt;
+
+    private static string CheckedName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var trimmed = name.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, NameMaxLength, nameof(name));
+        return trimmed;
+    }
 }

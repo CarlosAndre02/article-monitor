@@ -2,17 +2,19 @@ using ArticleMonitor.Application.Collection;
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Pages;
+using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Sources.Common.Rss;
-using ArticleMonitor.Sources.G1;
 
 namespace ArticleMonitor.LiveTests;
 
 /// <summary>
-/// The G1 module against the real sites (g1 and ge). Catches what the synthetic fixtures cannot: a site changing
-/// its feeds, its HTML or its robots.txt. Checks structure only, never specific articles, which change every day.
+/// A source module against the real site. Catches what the synthetic fixtures cannot: a site changing its feeds, its
+/// HTML or its robots.txt. Checks structure only, never specific articles, which change every day.
+/// Each source has a subclass that declares the static <c>Feeds</c> and <c>Hosts</c> the theories enumerate.
 /// </summary>
-public sealed class G1LiveTests(LiveSources sources) : IClassFixture<LiveSources>
+public abstract class SourceLiveTests(
+    LiveSources sources, SourceDefinition definition, IReadOnlyList<FeedSource> feeds) : IClassFixture<LiveSources>
 {
     // Few pages, to keep the tests polite; enough that one odd article does not decide the result.
     private const int ArticlesToRead = 3;
@@ -26,38 +28,37 @@ public sealed class G1LiveTests(LiveSources sources) : IClassFixture<LiveSources
 
     private static readonly int MinExtractedChars = new CollectionOptions().MinExtractedChars;
 
-    public static TheoryData<string> Feeds => [.. G1SourceModule.Feeds.Select(feed => feed.Label)];
-
-    public static TheoryData<string> Hosts => [.. G1SourceModule.SourceDefinition.AllowedHosts];
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Theory(Explicit = true)]
-    [MemberData(nameof(Feeds))]
+    [MemberData("Feeds")]
     public async Task Each_feed_lists_dated_articles_on_the_source(string label)
     {
-        var feed = G1SourceModule.Feeds.Single(feed => feed.Label == label);
+        var feed = feeds.Single(feed => feed.Label == label);
         var discoverer = new RssDiscoverer(sources.HttpClientFactory, [feed]);
 
         var (articles, failures) = await DiscoverAsync(discoverer);
 
         AssertNone(failures);
-        Assert.NotEmpty(articles);
-        Assert.All(articles, article =>
+
+        // Items off the source's hosts (a newsletter promo on a URL shortener, say) are dropped by the core.
+        var onTheSource = articles.Where(article => IsOnTheSource(article.Url)).ToList();
+        Assert.NotEmpty(onTheSource);
+        Assert.All(onTheSource, article =>
         {
-            Assert.True(IsHttpsOnTheSource(article.Url), $"Not an HTTPS URL on the source: {article.Url}");
+            Assert.True(IsHttpsOnTheSource(article.Url), $"Not an HTTPS URL: {article.Url}");
             Assert.False(string.IsNullOrWhiteSpace(article.Title), $"No title: {article.Url}");
             Assert.True(article.PublishedAt is not null, $"No publication date: {article.Url}");
         });
     }
 
-    // Per host: g1 and ge share the page layout, but either can change it alone, and the busier one would otherwise
-    // take every slot of the latest articles.
+    // Per host: hosts of one source may share a layout, but either can change it alone, and the busier one would
+    // otherwise take every slot of the latest articles.
     [Theory(Explicit = true)]
-    [MemberData(nameof(Hosts))]
-    public async Task The_g1_extractor_reads_the_latest_articles_of_each_host(string host)
+    [MemberData("Hosts")]
+    public async Task The_extractor_reads_the_latest_articles_of_each_host(string host)
     {
-        var module = sources.Module(G1SourceModule.SourceDefinition.Key.Value);
+        var module = sources.Module(definition.Key.Value);
         var (articles, failures) = await DiscoverAsync(module.Discoverer);
         AssertNone(failures);
 
@@ -88,7 +89,13 @@ public sealed class G1LiveTests(LiveSources sources) : IClassFixture<LiveSources
         AssertNone(problems);
     }
 
-    private static IEnumerable<string> Check(IArticleContentExtractor extractor, PageFetchResult page, Uri url)
+    protected static TheoryData<string> LabelsOf(IReadOnlyList<FeedSource> sourceFeeds) =>
+        [.. sourceFeeds.Select(feed => feed.Label)];
+
+    protected static TheoryData<string> HostsOf(SourceDefinition sourceDefinition) =>
+        [.. sourceDefinition.AllowedHosts];
+
+    private IEnumerable<string> Check(IArticleContentExtractor extractor, PageFetchResult page, Uri url)
     {
         if (!page.IsFetched) return [$"{url}: page {page.Status} ({page.Error})"];
 
@@ -115,8 +122,9 @@ public sealed class G1LiveTests(LiveSources sources) : IClassFixture<LiveSources
     private static void AssertNone(IReadOnlyCollection<string> problems) =>
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
 
-    private static bool IsHttpsOnTheSource(string raw) =>
-        CanonicalUrl.TryCreate(raw, out var url)
-        && url.Value.StartsWith("https://", StringComparison.Ordinal)
-        && url.IsOnAnyHost(G1SourceModule.SourceDefinition.AllowedHosts);
+    private bool IsOnTheSource(string raw) =>
+        CanonicalUrl.TryCreate(raw, out var url) && url.IsOnAnyHost(definition.AllowedHosts);
+
+    private bool IsHttpsOnTheSource(string raw) =>
+        IsOnTheSource(raw) && raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 }

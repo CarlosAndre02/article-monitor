@@ -24,7 +24,7 @@ Um módulo usa só o próprio código e os blocos de `Common/`, nunca outro mód
 Blocos prontos em `Common/` (namespace `ArticleMonitor.Sources.Common`):
 - `RssDiscoverer`: RSS/Atom com GET condicional (ETag/If-Modified-Since). Um feed com falha não interrompe os outros. Recebe um filtro opcional, com o qual o módulo deixa de fora os itens do feed que não são artigos.
 - `HtmlText`: normalização de texto e leitura do canonical.
-- `ReadabilityExtractor`: o fallback genérico. O núcleo o aplica sozinho quando o extrator do módulo não traz texto suficiente; o módulo não precisa chamá-lo.
+- `ReadabilityExtractor`: o fallback genérico. O núcleo o aplica sozinho quando o extrator do módulo não traz texto suficiente; o módulo não precisa chamá-lo. Quando o genérico já lê as páginas da fonte sem boilerplate, o módulo o usa como o próprio extrator, em vez de escrever um. Também serve de base para um extrator que só tira o boilerplate do texto, quando o HTML da fonte não tem marcação estável (classes CSS geradas a cada deploy, por exemplo).
 
 ## Passo a passo (exemplo: CNN Brasil)
 
@@ -33,11 +33,11 @@ Blocos prontos em `Common/` (namespace `ArticleMonitor.Sources.Common`):
 1. Criar a pasta `src/ArticleMonitor.Sources/CnnBrasil`, com namespace `ArticleMonitor.Sources.CnnBrasil`.
 2. Implementar `CnnBrasilSourceModule : ISourceModule`. Se a fonte tiver RSS, usar o `RssDiscoverer`; senão, escrever um discoverer paginado que siga o contrato. Escrever um extrator específico só se o genérico não bastar.
 3. Criar a extensão `AddCnnBrasilSource()`, com `services.AddSingleton<ISourceModule, CnnBrasilSourceModule>()`, e chamá-la no `Program.cs` do Worker.
-4. Criar a pasta `tests/ArticleMonitor.Sources.Tests/CnnBrasil`, com as fixtures em `CnnBrasil/Fixtures`, classes que herdam `ArticleDiscovererContractTests` e `ArticleContentExtractorContractTests`, e os testes específicos da fonte.
-5. Registrar o módulo no `LiveSources` (`.AddCnnBrasilSource()`) e criar `tests/ArticleMonitor.LiveTests/CnnBrasilLiveTests.cs`, seguindo o `G1LiveTests`: cada listagem responde com artigos válidos, e o extrator lê os artigos mais recentes sem cair no genérico.
+4. Criar a pasta `tests/ArticleMonitor.Sources.Tests/CnnBrasil`, com as fixtures em `CnnBrasil/Fixtures`, classes que herdam `ArticleDiscovererContractTests` (ou `RssSourceDiscoveryTests`, para quem usa o `RssDiscoverer`) e `ArticleContentExtractorContractTests` (se o extrator for próprio), e os testes específicos da fonte.
+5. Registrar o módulo no `LiveSources` (`.AddCnnBrasilSource()`) e acrescentar em `tests/ArticleMonitor.LiveTests/SourcesLiveTests.cs` a classe `CnnBrasilLiveTests`, que herda `SourceLiveTests` e declara os feeds e os hosts: cada listagem responde com artigos válidos, e o extrator do módulo lê os artigos mais recentes de cada host.
 6. Rodar `dotnet test` e os testes ao vivo ([test.md](test.md#articlemonitorlivetests)).
 
-Ao iniciar, o Worker cria a linha da fonte nova no banco. Não precisa de migration.
+Ao iniciar, o Worker cria a linha da fonte nova no banco e copia para ela o nome do `SourceDefinition`, que é o que o Discord mostra. Não precisa de migration, e renomear a fonte é só mudar o nome no módulo.
 
 ## Fixtures
 

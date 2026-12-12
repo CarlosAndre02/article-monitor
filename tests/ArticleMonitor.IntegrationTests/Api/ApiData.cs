@@ -86,7 +86,7 @@ internal static class ApiData
         if (await db.Sources.SingleOrDefaultAsync(source => source.Key == key, Ct) is { } existing)
             return existing.Id;
 
-        var source = Source.Register(key);
+        var source = Source.Register(key, key.Value);
         db.Sources.Add(source);
         await db.SaveChangesAsync(Ct);
         return source.Id;

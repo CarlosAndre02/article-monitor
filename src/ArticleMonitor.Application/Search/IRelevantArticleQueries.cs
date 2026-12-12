@@ -41,7 +41,7 @@ public interface IRelevantArticleQueries
 }
 
 /// <param name="Excerpt">The start of the lead, by <see cref="ArticleExcerpt.From"/>.</param>
-/// <param name="Source">The source's key.</param>
+/// <param name="Source">The source's name, e.g. <c>BBC News Brasil</c>.</param>
 public sealed record RelevantArticle(
     long ArticleId,
     string Url,

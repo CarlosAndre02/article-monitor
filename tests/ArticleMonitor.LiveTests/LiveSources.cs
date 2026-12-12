@@ -1,8 +1,13 @@
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Infrastructure;
+using ArticleMonitor.Sources.AgenciaPublica;
+using ArticleMonitor.Sources.BbcBrasil;
+using ArticleMonitor.Sources.BrasilDeFato;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
+using ArticleMonitor.Sources.ManualDoUsuario;
+using ArticleMonitor.Sources.MeioBit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,6 +39,11 @@ public sealed class LiveSources : IDisposable
             .AddInfrastructure(configuration)
             .AddSourcesCommon()
             .AddG1Source()
+            .AddBbcBrasilSource()
+            .AddBrasilDeFatoSource()
+            .AddAgenciaPublicaSource()
+            .AddMeioBitSource()
+            .AddManualDoUsuarioSource()
             .BuildServiceProvider();
     }
 

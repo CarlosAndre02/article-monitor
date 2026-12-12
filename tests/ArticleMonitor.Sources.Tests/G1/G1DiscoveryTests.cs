@@ -1,8 +1,8 @@
-using System.Net;
-using System.Text;
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Sources.G1;
 using ArticleMonitor.Sources.Tests.Contracts;
+using System.Net;
+using System.Text;
 
 namespace ArticleMonitor.Sources.Tests.G1;
 
@@ -30,18 +30,19 @@ public class G1DiscoveryTests : ArticleDiscovererContractTests
             .Select(url => url.AbsolutePath)
             .ToList();
 
-        // 2 football and 2 combat articles; the combat live coverage page is left out.
+        // 2 football and 2 combat articles; the football match page and the combat live coverage page are left out.
         Assert.Equal(4, gePaths.Count);
         Assert.Equal(2, gePaths.Count(path => path.Contains("/futebol/", StringComparison.Ordinal)));
         Assert.Equal(2, gePaths.Count(path => path.StartsWith("/combate/noticia/", StringComparison.Ordinal)));
     }
 
     [Fact]
-    public async Task Leaves_out_live_coverage_pages()
+    public async Task Leaves_out_live_coverage_and_match_pages()
     {
         var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
 
         Assert.DoesNotContain(articles, article => article.Url.Contains("/ao-vivo/", StringComparison.Ordinal));
+        Assert.DoesNotContain(articles, article => article.Url.Contains("/jogo/", StringComparison.Ordinal));
         Assert.Contains(articles, article => article.Url.EndsWith("show-ao-vivo.ghtml", StringComparison.Ordinal));
     }
 

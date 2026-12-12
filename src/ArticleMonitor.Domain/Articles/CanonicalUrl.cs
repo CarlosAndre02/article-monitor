@@ -10,7 +10,8 @@ public sealed class CanonicalUrl : IEquatable<CanonicalUrl>
 {
     public const int MaxLength = 2048;
 
-    private const string TrackingParameterPrefix = "utm_";
+    // utm_* is the common campaign tagging; at_* is AT Internet's, used by the BBC in its feed links.
+    private static readonly string[] TrackingParameterPrefixes = ["utm_", "at_"];
 
     private static readonly HashSet<string> TrackingParameters =
         new(StringComparer.OrdinalIgnoreCase) { "fbclid", "gclid" };
@@ -89,6 +90,6 @@ public sealed class CanonicalUrl : IEquatable<CanonicalUrl>
     }
 
     private static bool IsTracking(string name) =>
-        name.StartsWith(TrackingParameterPrefix, StringComparison.OrdinalIgnoreCase)
+        TrackingParameterPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         || TrackingParameters.Contains(name);
 }

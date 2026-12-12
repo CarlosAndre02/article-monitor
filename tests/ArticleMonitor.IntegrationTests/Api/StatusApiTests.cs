@@ -122,7 +122,7 @@ public class StatusApiTests(SqlServerFixture sql)
 
     private static async Task<int> AddSourceAsync(ArticleMonitorDbContext db, string key)
     {
-        var source = Source.Register(SourceKey.From(key));
+        var source = Source.Register(SourceKey.From(key), key);
         db.Sources.Add(source);
         await db.SaveChangesAsync(Ct);
         return source.Id;

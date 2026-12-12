@@ -19,7 +19,7 @@ public class DiscoveryStopPolicyTests
     {
         var options = new CollectionOptions { InitialLookback = TimeSpan.FromDays(7) };
 
-        var policy = DiscoveryStopPolicy.For(Source.Register(SourceKey.From("g1")), options, RetentionWindow, Now);
+        var policy = DiscoveryStopPolicy.For(Source.Register(SourceKey.From("g1"), "g1"), options, RetentionWindow, Now);
 
         Assert.Equal(Now.AddDays(-7), policy.LowerBound);
     }
@@ -193,7 +193,7 @@ public class DiscoveryStopPolicyTests
 
     private static Source SourceWithWatermark(DateTimeOffset watermark)
     {
-        var source = Source.Register(SourceKey.From("g1"));
+        var source = Source.Register(SourceKey.From("g1"), "g1");
         source.CompleteRun(watermark, watermark, discoveryState: null);
         return source;
     }

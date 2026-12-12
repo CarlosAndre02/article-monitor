@@ -12,6 +12,7 @@ public interface IUnitOfWork
 
 public interface ISourceRepository
 {
+    /// <summary>Every source; changes made to them are saved with the unit of work.</summary>
     Task<IReadOnlyList<Source>> ListAsync(CancellationToken cancellationToken);
 
     Task<Source?> FindAsync(int id, CancellationToken cancellationToken);

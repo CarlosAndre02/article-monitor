@@ -70,7 +70,7 @@ public class ArticleRepositoryTests(SqlServerFixture sql)
     private static async Task<int> RegisterSourceAsync(TestApplication app) =>
         await app.WithDbAsync(async (ArticleMonitorDbContext db) =>
         {
-            var source = Source.Register(SourceKey.From("fake"));
+            var source = Source.Register(SourceKey.From("fake"), "Fake");
             db.Sources.Add(source);
             await db.SaveChangesAsync(Ct);
             return source.Id;

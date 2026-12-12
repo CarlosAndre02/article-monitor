@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Synthetic fixture with the structure of the ge football RSS feed (own text, no ge content).
-     The first item is dated between the g1 items, so the newest-first order is checked across both sites. -->
+     The first item is dated between the g1 items, so the newest-first order is checked across both sites.
+     The last item is a match page (/jogo/), a scoreboard rather than an article. -->
 <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
   <channel>
     <title>ge &gt; futebol</title>
@@ -26,6 +27,15 @@
       <description><![CDATA[Treinador fictício assina contrato de dois anos.]]></description>
       <category>globoesporte.com</category>
       <pubDate>Sat, 07 Nov 2026 20:45:00 -0000</pubDate>
+    </item>
+    <item>
+      <title>Time fictício x Clube fictício - Campeonato fictício</title>
+      <atom:subtitle>Acompanhe o lance a lance da partida.</atom:subtitle>
+      <link>https://ge.globo.com/futebol/campeonato-ficticio/jogo/07-11-2026/time-ficticio-clube-ficticio.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/futebol/campeonato-ficticio/jogo/07-11-2026/time-ficticio-clube-ficticio.ghtml</guid>
+      <description><![CDATA[Acompanhe o lance a lance da partida.]]></description>
+      <category>globoesporte.com</category>
+      <pubDate>Sat, 07 Nov 2026 18:00:00 -0000</pubDate>
     </item>
   </channel>
 </rss>

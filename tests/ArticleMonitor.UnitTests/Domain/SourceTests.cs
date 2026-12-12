@@ -9,7 +9,7 @@ public class SourceTests
     [Fact]
     public void Completing_a_run_records_its_start_state_and_watermark()
     {
-        var source = Source.Register(SourceKey.From("g1"));
+        var source = Source.Register(SourceKey.From("g1"), "g1");
 
         source.CompleteRun(RunStart, RunStart.AddHours(-1), "{\"etag\":1}");
 
@@ -21,7 +21,7 @@ public class SourceTests
     [Fact]
     public void The_watermark_only_moves_forward()
     {
-        var source = Source.Register(SourceKey.From("g1"));
+        var source = Source.Register(SourceKey.From("g1"), "g1");
         source.CompleteRun(RunStart, RunStart.AddHours(-1), discoveryState: null);
 
         source.CompleteRun(RunStart.AddHours(4), RunStart.AddDays(-3), discoveryState: null);
@@ -34,7 +34,7 @@ public class SourceTests
     [Fact]
     public void A_failed_run_keeps_watermark_and_state()
     {
-        var source = Source.Register(SourceKey.From("g1"));
+        var source = Source.Register(SourceKey.From("g1"), "g1");
         source.CompleteRun(RunStart, RunStart.AddHours(-1), "state");
 
         source.RecordFailedRun(RunStart.AddHours(4));
@@ -43,6 +43,28 @@ public class SourceTests
         Assert.Equal(RunStart.AddHours(-1), source.Watermark);
         Assert.Equal("state", source.DiscoveryState);
     }
+
+    [Fact]
+    public void A_source_keeps_its_name_trimmed_and_can_be_renamed()
+    {
+        var source = Source.Register(SourceKey.From("bbc-brasil"), " BBC Brasil ");
+        Assert.Equal("BBC Brasil", source.Name);
+
+        source.Rename("BBC News Brasil");
+
+        Assert.Equal("BBC News Brasil", source.Name);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void A_source_needs_a_name(string name) =>
+        Assert.Throws<ArgumentException>(() => Source.Register(SourceKey.From("g1"), name));
+
+    [Fact]
+    public void A_source_name_has_a_maximum_length() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Source.Register(SourceKey.From("g1"), new string('a', Source.NameMaxLength + 1)));
 
     [Theory]
     [InlineData(" G1 ", "g1")]

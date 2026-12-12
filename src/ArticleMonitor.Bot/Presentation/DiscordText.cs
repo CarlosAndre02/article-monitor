@@ -21,12 +21,20 @@ internal static class DiscordText
     /// <paramref name="maxLength"/> (escapes included): a longer text is cut before a whole character, never inside
     /// an escape, and ends with an ellipsis.
     /// </summary>
-    public static string Safe(string text, int maxLength)
+    public static string Safe(string text, int maxLength) => Fit(text, maxLength, Escape);
+
+    /// <summary>
+    /// As <see cref="Safe"/>, without the escapes: for the fields Discord shows as plain text, such as an embed's
+    /// footer, where an escape would show as a backslash.
+    /// </summary>
+    public static string Plain(string text, int maxLength) => Fit(text, maxLength, rune => rune.ToString());
+
+    private static string Fit(string text, int maxLength, Func<Rune, string> render)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, Ellipsis.Length);
 
-        var pieces = Clean(text).EnumerateRunes().Select(Escape).ToList();
+        var pieces = Clean(text).EnumerateRunes().Select(render).ToList();
         if (pieces.Sum(piece => piece.Length) <= maxLength) return string.Concat(pieces);
 
         var budget = maxLength - Ellipsis.Length;

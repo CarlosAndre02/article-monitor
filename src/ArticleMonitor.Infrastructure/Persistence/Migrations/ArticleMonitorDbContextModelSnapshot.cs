@@ -382,6 +382,11 @@ namespace ArticleMonitor.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LastCompletedRunStartedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTimeOffset?>("Watermark")
                         .HasColumnType("datetimeoffset");
 

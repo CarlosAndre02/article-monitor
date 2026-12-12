@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the Agência Pública WordPress RSS feed (own text, no Agência Pública content). The first item is a podcast episode, which the feed mixes with the reporting. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Agência Pública</title>
+    <atom:link href="https://apublica.org/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://apublica.org/</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Episódio fictício: energia e privatização</title>
+      <link>https://apublica.org/podcast/2026/11/programa-ficticio/episodio-ficticio-energia/</link>
+      <dc:creator><![CDATA[Redação]]></dc:creator>
+      <pubDate>Wed, 11 Nov 2026 09:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://apublica.org/?post_type=podcast&amp;p=2002</guid>
+      <description><![CDATA[Episódio fictício sobre apagões.]]></description>
+      <content:encoded><![CDATA[<p>Episódio fictício sobre apagões.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Investigação fictícia revela contratos sem licitação</title>
+      <link>https://apublica.org/2026/11/investigacao-ficticia-contratos-sem-licitacao/</link>
+      <dc:creator><![CDATA[Redação]]></dc:creator>
+      <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://apublica.org/?p=2001</guid>
+      <description><![CDATA[Documentos fictícios mostram 40 contratos.]]></description>
+      <content:encoded><![CDATA[<p>Documentos fictícios mostram 40 contratos.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Mineração fictícia avança sobre terra indígena</title>
+      <link>https://apublica.org/2026/11/mineracao-ficticia-terra-indigena/</link>
+      <dc:creator><![CDATA[Redação]]></dc:creator>
+      <pubDate>Sat, 07 Nov 2026 10:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://apublica.org/?p=2000</guid>
+      <description><![CDATA[Pedidos fictícios de lavra triplicaram.]]></description>
+      <content:encoded><![CDATA[<p>Pedidos fictícios de lavra triplicaram.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

@@ -184,7 +184,7 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `CanonicalUrlPropertyTests` | **Property-based** (CsCheck): para URLs geradas, normalizar é idempotente, e parâmetros de rastreamento, ordem da query, caixa do host, fragmento e espaços não mudam a identidade |
 | `DependencyRuleTests` | **Arquitetura**: cada camada só referencia as permitidas, o Domain e o Contracts só usam a biblioteca base, a Application não usa rede, banco ou biblioteca de site, a API não referencia os módulos de fonte, e o bot só referencia o Contracts. Novos projetos entram na verificação sem alterar o teste |
 | `SourceIsolationTests` | **Arquitetura** (ArchUnitNET): os módulos de fonte dividem um projeto, então o compilador não os separa. Lendo as dependências do código compilado, inclusive dentro dos métodos, garante que um módulo só usa a si mesmo e o `Common`, e que o `Common` não usa nenhum módulo |
-| `SourceTests` | A marca d'água só avança, uma execução com falha não altera a fonte, e chaves são normalizadas e validadas |
+| `SourceTests` | A marca d'água só avança, uma execução com falha não altera a fonte, nome obrigatório, aparado e com limite, e chaves são normalizadas e validadas |
 | `KeywordTextTests` | Limpeza do texto digitado (invisíveis, espaços, acentos compostos), limites de tamanho, mesma identidade sem caixa e acento, busca dobrada como a chave, e, **property-based**, que normalizar duas vezes dá a mesma palavra e que o começo de uma palavra busca o começo da sua chave |
 | `KeywordLimitsTests` | Os limites do Contracts, que o bot usa antes de enviar, são os do Domain |
 | `ChannelLimitsTests` | O tamanho do resumo que o bot anuncia é o da Application |
@@ -218,8 +218,8 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `ArticlesCommandTests` | Comando `articles`: limites de N, saída com link e texto, e remoção de sequências de escape e controles bidi vindos das fontes |
 | `ScoreCommandTests` | Comando `score`: argumentos e parâmetros de configuração, cabeçalho com a regra, relevância com as partes e explicação por campo, ordem da maior relevância, marca dos não gravados e remoção de escapes e controles bidi do título |
 | `ScoringWorkerTests` | Uma passada do score a cada verificação, e nova tentativa depois de uma falha |
-| `DiscordTextTests` | Markdown, menções e links mascarados escapados; controles, bidi e largura zero removidos; texto numa linha; corte com reticências sem partir um escape. **Property-based**: nunca passa do limite nem sobra caractere invisível, surrogate solto ou barra que escape o que vem depois |
-| `SearchResultFormatterTests` | Explicação por campo em português; embed com título escapado, link, trecho e relevância com as partes; link que não é http(s) deixado de fora; botão "Mais" com o limiar aplicado; página vazia; 5 resultados com os textos mais longos dentro dos limites do Discord |
+| `DiscordTextTests` | Markdown, menções e links mascarados escapados; controles, bidi e largura zero removidos; texto numa linha; corte com reticências sem partir um escape; texto puro (`Plain`) sem escapes. **Property-based**: nunca passa do limite nem sobra caractere invisível, surrogate solto ou barra que escape o que vem depois |
+| `SearchResultFormatterTests` | Explicação por campo em português, com o campo em negrito, os termos escapados (sem fechar o negrito) e o corte no limite; embed com título escapado, link, trecho e relevância com as partes; fonte no rodapé sem escape (regressão: `bbc\-brasil`); link que não é http(s) deixado de fora; botão "Mais" com o limiar aplicado; página vazia; 5 resultados com os textos mais longos dentro dos limites do Discord |
 | `KeywordFormatterTests` | Lista com id, estado e canal (limiar ou motivo da pausa) e botão da próxima página; lista cheia com os textos mais longos dentro do limite do embed; nuvem por categoria com os pesos; falha com o motivo e o botão "Gerar agora"; nuvem máxima dentro do limite do embed; escolha do autocomplete com o estado e até 100 caracteres |
 | `CustomIdsTests` | O botão da busca lê de volta o que escreveu, dentro de 100 caracteres, e recusa formatos inválidos; ids de palavra só positivos |
 | `DeliveryFormatterTests` | Cabeçalho do resumo e dos novos, só na primeira mensagem; 5 artigos por mensagem, na ordem; entrega vazia não envia nada; 10 artigos com os textos mais longos dentro dos limites do Discord |
@@ -250,15 +250,27 @@ Testes de **contrato** que todo módulo de fonte herda. Não rodam sozinhos: cad
 
 É isso que permite adicionar uma fonte sem revisar o núcleo: se o módulo passa no contrato, a regra de parada e o restante da coleta funcionam com ele.
 
+Utilitários da raiz do projeto: `SourceFixtures` lê as fixtures da pasta de cada módulo, e `RssSourceDiscoveryTests` herda o contrato do discoverer e serve cada feed de um módulo que usa o `RssDiscoverer` pela fixture com o nome do último segmento da URL (`…/feed/` → `feed.xml`).
+
 #### `G1/`
 
 Herda os testes de contrato e adiciona o que é específico do G1.
 
 | Classe | O que protege |
 | --- | --- |
-| `G1DiscoveryTests` | Leitura dos feeds de seção do g1 e do ge (futebol e combate), páginas ao vivo deixadas de fora (e mantidas as matérias com "ao-vivo" só no nome do arquivo), datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
+| `G1DiscoveryTests` | Leitura dos feeds de seção do g1 e do ge (futebol e combate), páginas ao vivo e páginas de jogo do ge deixadas de fora (e mantidas as matérias com "ao-vivo" só no nome do arquivo), datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
 | `G1ArticleExtractorTests` | Ordem de parágrafos, intertítulos, listas e citações, remoção de boilerplate, URL canônica e falha em layout desconhecido, que aciona o extrator genérico |
 | `G1SourceModuleTests` | Definição do módulo: chave, idioma, hosts (g1 e ge) e feeds |
+
+#### Demais módulos
+
+Cada pasta (`BbcBrasil/`, `BrasilDeFato/`, `AgenciaPublica/`, `MeioBit/`, `ManualDoUsuario/`) tem `<Módulo>SourceModuleTests`, com a definição (chave, idioma, host e feeds), e `<Módulo>DiscoveryTests`, que herda `RssSourceDiscoveryTests` e confere os itens listados. Além disso:
+
+| Classe | O que protege |
+| --- | --- |
+| `BbcBrasilDiscoveryTests` | Só as páginas do serviço brasileiro (`/portuguese/`) entram; o encurtador `bbc.in` e os outros serviços de idioma ficam de fora |
+| `BbcBrasilArticleExtractorTests` | Parágrafos e intertítulos em ordem, sem byline, crédito e legenda de foto, blocos laterais nem a equipe de produção; URL canônica; falha em layout desconhecido |
+| `AgenciaPublicaDiscoveryTests` | Episódios de podcast deixados de fora |
 
 ### `ArticleMonitor.IntegrationTests`
 
@@ -272,7 +284,7 @@ Há uma pasta por composição testada, cada uma com o host que a sobe:
 | Classe | O que protege |
 | --- | --- |
 | `ArticleRepositoryTests` | Busca de artigos existentes por hash, inserções concorrentes do mesmo artigo, texto íntegro após a compressão Brotli e listagem dos últimos artigos gravados |
-| `CollectionCycleTests` | Registro único dos módulos, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
+| `CollectionCycleTests` | Registro único dos módulos, nome do módulo copiado para a fonte, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
 | `KeywordApiTests` | A API real em memória (`WebApplicationFactory`): cadastro pendente com `Location`, `409` para a mesma palavra sem caixa e acento (inclusive em cadastros concorrentes), `400` com o campo inválido, paginação até a última página, remoção e novo cadastro, e `401` sem a chave certa |
 | `SearchApiTests` | Busca em ordem do mais recente, com o limiar pedido ou o padrão da configuração; resultado com artigo, partes, termos e trecho; páginas sem repetir nem pular; só os artigos da palavra; `404`, `409` para palavra sem nuvem, `400` com o parâmetro e `401` sem a chave. Busca de palavras pelo começo, sem acento e caixa, com `%` e `_` como texto |
 | `ChannelApiTests` | Ligação com o limiar padrão, `404` para palavra inexistente e `400` com o campo; resumo que espera o score chegar à ligação, com os 10 mais relevantes até ela e listado mesmo vazio; novos a partir do limiar, do mais antigo, até serem confirmados; `409` para entrega fora de hora, de outro canal ou repetida, e para posição que volta; pausa sem entregas até ligar de novo; ligar no mesmo canal mantém o enviado, em outro recomeça; desligar e remover a palavra param as entregas; canal na listagem das palavras; `401` sem a chave |
@@ -290,11 +302,12 @@ Testes de **contrato ao vivo**: os módulos de fonte contra os sites reais, pelo
 
 | Classe | O que protege |
 | --- | --- |
-| `G1LiveTests` | Cada feed responde e lista artigos com URL HTTPS nos hosts da fonte, título e data; o extrator do G1 lê os 3 artigos mais recentes de cada host (g1 e ge) com pelo menos `MinExtractedChars` caracteres e sem cair no genérico. Uma página 404 é pulada, porque o feed às vezes lista matéria retirada do ar, e o teste só falha se todas as tentadas derem 404 |
+| `SourceLiveTests` | Base de todas as fontes. Cada feed responde e lista artigos nos hosts da fonte, com URL HTTPS, título e data; itens fora dos hosts são tolerados, porque o núcleo os descarta. O extrator do módulo lê os 3 artigos mais recentes de cada host com pelo menos `MinExtractedChars` caracteres, sem depender do fallback do núcleo. Uma página 404 é pulada, porque o feed às vezes lista matéria retirada do ar, e o teste só falha se todas as tentadas derem 404 |
+| `G1LiveTests`, `BbcBrasilLiveTests`, `BrasilDeFatoLiveTests`, `AgenciaPublicaLiveTests`, `MeioBitLiveTests`, `ManualDoUsuarioLiveTests` | Uma subclasse por fonte, em `SourcesLiveTests.cs`, que declara os feeds e os hosts |
 | `EmbeddingLiveTests` | O Ollama local devolve vetores de 256 dimensões e norma 1 para um artigo sem lead e uma palavra sem descrição, e um artigo do tema fica mais próximo da palavra que um sem relação |
 
 - **Só estrutura:** nunca conferem um artigo específico, porque as matérias mudam todo dia. O texto baixado não é gravado.
-- **Educados:** poucas requisições (uns 20 s no G1), com o mesmo User-Agent e as mesmas regras do worker.
+- **Educados:** poucas requisições por fonte (uns 20 s no G1), com o mesmo User-Agent e as mesmas regras do worker.
 - **Explícitos:** compilam com a solução, então não ficam desatualizados, mas só rodam quando pedidos:
 
 ```bash
@@ -309,7 +322,8 @@ Rode ao alterar um extrator, um discoverer ou o pipeline HTTP, e quando o alerta
 | --- | --- |
 | Links de "leia também" e chamadas promocionais no texto do artigo, que gerariam match falso com palavras-chave | `Leaves_out_boilerplate_related_links_and_page_chrome` |
 | Contador de descobertos incluindo itens listados depois da parada | `Stops_at_known_articles_without_fetching_them` |
-| Páginas ao vivo do G1 gravadas sem texto, porque não têm o corpo de matéria que o extrator procura | `Leaves_out_live_coverage_pages` |
+| Páginas ao vivo do G1 e de jogo do ge gravadas sem texto, porque não têm o corpo de matéria que o extrator procura | `Leaves_out_live_coverage_and_match_pages` |
+| URL do feed da BBC com `at_*` nunca batendo com o canonical gravado, o que impediria a parada por conhecidos e baixaria as mesmas páginas a cada execução | `Normalizes_the_url` |
 | Campos internos serializados no estado de descoberta | `Saves_only_the_http_validators_in_the_state` |
 | Remoção de todos os `?` iniciais da query, que daria identidades diferentes à mesma URL ao normalizar de novo | `Normalizing_twice_gives_the_same_url` e `Normalizes_the_url` |
 | Artigos conhecidos não consecutivos encerrando a descoberta antes da hora | `Known_articles_only_count_when_consecutive` |

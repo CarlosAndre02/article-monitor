@@ -95,7 +95,7 @@ internal sealed class RelevantArticleQueries(ArticleMonitorDbContext db) : IRele
                 article.CollectedAt,
                 article.SourceId,
             })
-            .Join(db.Sources, row => row.SourceId, source => source.Id, (row, source) => new { Row = row, source.Key })
+            .Join(db.Sources, row => row.SourceId, source => source.Id, (row, source) => new { Row = row, source.Name })
             .ToListAsync(cancellationToken);
 
         return [.. order(rows.Select(row => new RelevantArticle(
@@ -103,7 +103,7 @@ internal sealed class RelevantArticleQueries(ArticleMonitorDbContext db) : IRele
             row.Row.Url,
             row.Row.Title,
             ArticleExcerpt.From(row.Row.Lead),
-            row.Key.Value,
+            row.Name,
             row.Row.PublishedAt,
             row.Row.CollectedAt,
             row.Row.Score.Relevance,

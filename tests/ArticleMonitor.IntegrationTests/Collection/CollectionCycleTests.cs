@@ -23,12 +23,28 @@ public class CollectionCycleTests(SqlServerFixture sql)
     }
 
     [Fact]
+    public async Task Preparation_gives_each_source_its_module_name()
+    {
+        await using var app = await TestApplication.StartAsync(sql, Ct);
+        await app.WithDbAsync(async db =>
+        {
+            db.Sources.Add(Source.Register(FakeModule.Key, "Old name"));
+            await db.SaveChangesAsync(Ct);
+        });
+
+        await app.Cycle.PrepareAsync(Ct);
+
+        var name = await app.WithDbAsync(db => db.Sources.Select(source => source.Name).SingleAsync(Ct));
+        Assert.Equal("Fake", name);
+    }
+
+    [Fact]
     public async Task Preparation_interrupts_runs_left_running_by_a_crash()
     {
         await using var app = await TestApplication.StartAsync(sql, Ct);
         await app.WithDbAsync(async db =>
         {
-            var source = Source.Register(FakeModule.Key);
+            var source = Source.Register(FakeModule.Key, "Fake");
             db.Sources.Add(source);
             await db.SaveChangesAsync(Ct);
             var crashedRunStart = TestApplication.Start.AddHours(-3);

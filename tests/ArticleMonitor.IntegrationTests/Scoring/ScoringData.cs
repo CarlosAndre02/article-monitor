@@ -30,7 +30,7 @@ internal static class ScoringData
     public static async Task<long[]> AddArticlesAsync(TestApplication app, params DateTimeOffset[] collectedAt) =>
         await app.WithDbAsync(async db =>
         {
-            var source = Source.Register(SourceKey.From("fake"));
+            var source = Source.Register(SourceKey.From("fake"), "Fake");
             db.Sources.Add(source);
             await db.SaveChangesAsync(Ct);
 

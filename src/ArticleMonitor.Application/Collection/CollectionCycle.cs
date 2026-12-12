@@ -10,7 +10,10 @@ namespace ArticleMonitor.Application.Collection;
 
 public interface ICollectionCycle
 {
-    /// <summary>Recovers from a previous crash and registers source modules missing from the database.</summary>
+    /// <summary>
+    /// Recovers from a previous crash, registers source modules missing from the database and copies each module's
+    /// name to its source.
+    /// </summary>
     Task PrepareAsync(CancellationToken cancellationToken);
 
     /// <summary>Collects every enabled source whose latest scheduled time has no completed run yet.</summary>
@@ -68,10 +71,21 @@ public sealed partial class CollectionCycle(
 
     private async Task<int> RegisterMissingSourcesAsync(ISourceRepository sources, CancellationToken cancellationToken)
     {
-        var existing = (await sources.ListAsync(cancellationToken)).Select(source => source.Key).ToHashSet();
-        var missing = catalog.Keys.Where(key => !existing.Contains(key)).ToList();
-        foreach (var key in missing) sources.Add(Source.Register(key));
-        return missing.Count;
+        var existing = (await sources.ListAsync(cancellationToken)).ToDictionary(source => source.Key);
+        var registered = 0;
+        foreach (var definition in catalog.Definitions)
+        {
+            if (existing.TryGetValue(definition.Key, out var source))
+            {
+                source.Rename(definition.Name);
+                continue;
+            }
+
+            sources.Add(Source.Register(definition.Key, definition.Name));
+            registered++;
+        }
+
+        return registered;
     }
 
     private async Task<IReadOnlyList<int>> FindDueSourcesAsync(CancellationToken cancellationToken)

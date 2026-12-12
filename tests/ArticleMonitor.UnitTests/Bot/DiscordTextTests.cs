@@ -45,6 +45,14 @@ public class DiscordTextTests
         Assert.Equal("aaaaaaaa…", DiscordText.Safe("aaaaaaaa*bbb", 10));
 
     [Fact]
+    public void A_plain_text_keeps_its_markdown_and_drops_invisible_characters() =>
+        Assert.Equal("bbc-brasil *g1* [x]", DiscordText.Plain("bbc-brasil\u200B\n*g1*\u202E [x]", 200));
+
+    [Fact]
+    public void A_long_plain_text_ends_with_an_ellipsis_within_the_limit() =>
+        Assert.Equal("aaaaaaaa*…", DiscordText.Plain("aaaaaaaa*bbb", 10));
+
+    [Fact]
     public void A_safe_text_is_never_longer_than_its_limit_nor_has_an_invisible_character() =>
         Gen.Int[0, Pieces.Length - 1].Select(index => Pieces[index]).Array[0, 80].Select(string.Concat)
             .Select(Gen.Int[1, 60])

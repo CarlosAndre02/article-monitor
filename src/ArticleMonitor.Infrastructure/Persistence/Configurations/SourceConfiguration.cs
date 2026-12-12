@@ -17,6 +17,8 @@ internal sealed class SourceConfiguration : IEntityTypeConfiguration<Source>
             .IsRequired();
         builder.HasIndex(source => source.Key).IsUnique();
 
+        builder.Property(source => source.Name).HasMaxLength(Source.NameMaxLength).IsRequired();
+
         builder.Property(source => source.DiscoveryState).HasColumnType("nvarchar(max)");
     }
 }

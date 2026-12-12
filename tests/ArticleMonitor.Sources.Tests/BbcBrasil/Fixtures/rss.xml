@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the BBC News Brasil RSS feed (own text, no BBC content).
+     Links carry the at_* tracking parameters, as on the real feed; one item points to a URL shortener and one to
+     another BBC language service, and both must be left out. Items are not in date order, as on the real feed. -->
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title><![CDATA[BBC Brasil]]></title>
+    <description><![CDATA[Fixture sintética.]]></description>
+    <link>https://www.bbc.com/portuguese</link>
+    <item>
+      <title><![CDATA[Reportagem fictícia sobre o custo da moradia]]></title>
+      <description><![CDATA[Resumo fictício da reportagem.]]></description>
+      <link>https://www.bbc.com/portuguese/articles/cficticia01?at_medium=RSS&amp;at_campaign=rss</link>
+      <guid isPermaLink="false">https://www.bbc.com/portuguese/articles/cficticia01#0</guid>
+      <pubDate>Tue, 10 Nov 2026 09:38:21 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+    <item>
+      <title><![CDATA[Eleição fictícia muda o mapa político da região]]></title>
+      <description><![CDATA[Resumo fictício da reportagem.]]></description>
+      <link>https://www.bbc.com/portuguese/articles/cficticia02?at_medium=RSS&amp;at_campaign=rss</link>
+      <guid isPermaLink="false">https://www.bbc.com/portuguese/articles/cficticia02#0</guid>
+      <pubDate>Wed, 11 Nov 2026 13:32:49 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+    <item>
+      <title><![CDATA[Promoção fictícia do aplicativo]]></title>
+      <description><![CDATA[Resumo fictício da reportagem.]]></description>
+      <link>https://bbc.in/ficticio</link>
+      <guid isPermaLink="false">https://bbc.in/ficticio#0</guid>
+      <pubDate>Wed, 11 Nov 2026 08:00:00 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+    <item>
+      <title><![CDATA[Reportagem fictícia de outro serviço da BBC]]></title>
+      <description><![CDATA[Resumo fictício da reportagem.]]></description>
+      <link>https://www.bbc.com/mundo/articles/cficticia03?at_medium=RSS&amp;at_campaign=rss</link>
+      <guid isPermaLink="false">https://www.bbc.com/mundo/articles/cficticia03#0</guid>
+      <pubDate>Mon, 09 Nov 2026 07:00:00 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+    <item>
+      <title><![CDATA[Ciência fictícia: o sono dos adolescentes]]></title>
+      <description><![CDATA[Resumo fictício da reportagem.]]></description>
+      <link>https://www.bbc.com/portuguese/articles/cficticia04?at_medium=RSS&amp;at_campaign=rss</link>
+      <guid isPermaLink="false">https://www.bbc.com/portuguese/articles/cficticia04#0</guid>
+      <pubDate>Sun, 08 Nov 2026 11:20:59 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+  </channel>
+</rss>

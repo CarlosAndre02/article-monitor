@@ -1,5 +1,5 @@
-using System.Net;
 using ArticleMonitor.Application.Discovery;
+using System.Net;
 
 namespace ArticleMonitor.Sources.Tests.Contracts;
 

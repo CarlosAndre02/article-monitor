@@ -1,3 +1,4 @@
+using System.Text;
 using ArticleMonitor.Bot.Commands;
 using ArticleMonitor.Contracts.Keywords;
 using ArticleMonitor.Contracts.Search;
@@ -18,6 +19,11 @@ internal static class SearchResultFormatter
     private const int ExcerptMaxLength = 400;
     private const int ExplanationMaxLength = 300;
     private const int SourceMaxLength = 50;
+
+    private const string FieldSeparator = " · ";
+
+    // Less room than this would show a label with little more than an ellipsis.
+    private const int MinTermsRoom = 10;
 
     private static readonly (string Label, Func<TermMatchResponse, int> Count)[] Fields =
     [
@@ -46,15 +52,32 @@ internal static class SearchResultFormatter
             $"**{keyword}** · relevância a partir de {threshold}", [.. page.Items.Select(Article)], more);
     }
 
-    /// <summary>Where each term appeared, e.g. "título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)".</summary>
-    public static string Explain(IReadOnlyList<TermMatchResponse> matches) =>
-        string.Join(" · ", Fields
+    /// <summary>
+    /// Where each term appeared, e.g. "**título:** IPCA · **lead:** juros · **corpo:** IPCA \(3×\)", never longer
+    /// than <paramref name="maxLength"/>: the labels in bold, the terms escaped and cut with an ellipsis.
+    /// </summary>
+    public static string Explain(IReadOnlyList<TermMatchResponse> matches, int maxLength)
+    {
+        var builder = new StringBuilder();
+        foreach (var (label, terms) in TermsByField(matches))
+        {
+            var prefix = $"{(builder.Length > 0 ? FieldSeparator : string.Empty)}**{label}:** ";
+            var room = maxLength - builder.Length - prefix.Length;
+            if (room < MinTermsRoom) break;
+            builder.Append(prefix).Append(DiscordText.Safe(terms, room));
+        }
+
+        return builder.ToString();
+    }
+
+    private static IEnumerable<(string Label, string Terms)> TermsByField(IReadOnlyList<TermMatchResponse> matches) =>
+        Fields
             .Select(field => (field.Label, Terms: matches
                 .Where(match => field.Count(match) > 0)
                 .Select(match => field.Count(match) > 1 ? $"{match.Term} ({field.Count(match)}×)" : match.Term)
                 .ToList()))
             .Where(field => field.Terms.Count > 0)
-            .Select(field => $"{field.Label}: {string.Join(", ", field.Terms)}"));
+            .Select(field => (field.Label, string.Join(", ", field.Terms)));
 
     /// <summary>An article as every message shows it.</summary>
     public static Embed Article(RelevantArticleResponse article)
@@ -62,7 +85,8 @@ internal static class SearchResultFormatter
         var embed = new EmbedBuilder()
             .WithTitle(DiscordText.Safe(article.Title, TitleMaxLength))
             .WithDescription(Description(article))
-            .WithFooter(DiscordText.Safe(article.Source, SourceMaxLength))
+            // The footer is plain text: escaping its markdown would show the backslashes.
+            .WithFooter(DiscordText.Plain(article.Source, SourceMaxLength))
             .WithTimestamp(article.PublishedAt ?? article.CollectedAt);
 
         // The URL was validated by the API; checked again because Discord refuses the whole message for a bad one.
@@ -77,7 +101,7 @@ internal static class SearchResultFormatter
     {
         var scores = $"**relevância {Percent.Of(article.Relevance)}** · lexical {Percent.Of(article.Lexical)} · "
             + $"semântica {Percent.Of(article.Semantic)}";
-        var explanation = DiscordText.Safe(Explain(article.Matches), ExplanationMaxLength);
+        var explanation = Explain(article.Matches, ExplanationMaxLength);
 
         return article.Excerpt is { } excerpt
             ? $"{DiscordText.Safe(excerpt, ExcerptMaxLength)}\n\n{scores}\n{explanation}"

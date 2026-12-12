@@ -19,7 +19,7 @@ Ela tem dois tipos de objeto:
 | `ArticleHeadline` | Título obrigatório; espaços colapsados; título truncado em 500 caracteres e lead em 2.000 |
 | `Article` | Criado só por `Article.Collect`; sem texto, fica `LeadOnly`; `Expired` não tem texto (a retenção o tira em lote, e o banco garante a regra com uma check constraint) |
 | `RetentionPolicy` | Janela maior que zero; folgas não negativas, somadas à janela, então os cortes ficam sempre em ordem; limiar de 0 a 1 (ver [Retenção](features/retencao.md#configuração)) |
-| `Source` | A marca d'água só avança |
+| `Source` | A marca d'água só avança; o nome é obrigatório, sem espaços nas pontas e com até 100 caracteres |
 | `CollectionRun` | Contadores só mudam por `Record*`; fecha uma única vez (`Finish`, `Abort` ou `Interrupt`); o conteúdo degradado é julgado no `Finish`, pela `DegradedContentRule`, e fica falso numa execução abortada ou interrompida |
 | `CollectionSchedule` | Pelo menos um horário; horários interpretados no fuso configurado; horários inexistentes por horário de verão são pulados |
 | `KeywordText` | Sem caracteres invisíveis, espaços simples, acentos compostos (NFC); de 1 a 100 caracteres, com pelo menos uma letra ou dígito; a `ComparisonKey` é o texto sem acentos e em minúsculas (ver [Identidade da palavra](features/palavras-chave.md#identidade-da-palavra)) |

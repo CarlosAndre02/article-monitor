@@ -344,7 +344,7 @@ public class CollectSourceTests
 
     private static Source NewSource(DateTimeOffset? watermark = null, string? state = null)
     {
-        var source = Source.Register(SourceKey.From("fake"));
+        var source = Source.Register(SourceKey.From("fake"), "Fake");
         if (watermark is not null) source.CompleteRun(watermark.Value, watermark, state);
         return source;
     }

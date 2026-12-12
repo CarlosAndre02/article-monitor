@@ -90,15 +90,15 @@ Pede confirmação antes, porque apaga também a nuvem e a relevância dos artig
 ### `/buscar`
 
 - `min` de 0 a 100 (%). Sem ele, vale o padrão da API, e o cabeçalho mostra qual foi: "**Selic** · relevância a partir de 60%".
-- 5 artigos por mensagem, mais recentes primeiro ([busca.md](busca.md)). Cada um num embed: o título com o link, o trecho, a relevância com as partes e onde cada termo apareceu. A fonte vai no rodapé, e a data de publicação (ou de coleta) no fuso de quem lê.
+- 5 artigos por mensagem, mais recentes primeiro ([busca.md](busca.md)). Cada um num embed: o título com o link, o trecho, a relevância com as partes e onde cada termo apareceu, com o campo em negrito. O nome da fonte vai no rodapé, e a data de publicação (ou de coleta) no fuso de quem lê.
 
   ```
   Juros sobem nos EUA: entenda os impactos sobre o dólar
   Juros americanos mais altos podem estimular a saída de recursos do Brasil…
 
   relevância 89% · lexical 100% · semântica 77%
-  título: Selic, inflação · lead: inflação · corpo: Selic (2×), inflação (7×)
-  g1 · hoje às 18:29
+  **título:** Selic, inflação · **lead:** inflação · **corpo:** Selic (2×), inflação (7×)
+  G1 · hoje às 18:29
   ```
 - O botão "Mais" mostra os próximos 5 numa mensagem nova e sai da mensagem anterior. Se a API falhar, ele fica, para tentar de novo.
 - Palavra sem nuvem: a mensagem orienta a ver o estado com `/palavra nuvem`.
@@ -145,7 +145,7 @@ Título, trecho, palavras e termos vêm das fontes ou de pessoas: são texto nã
 
 1. Os caracteres de controle, de direção de texto (bidi) e de largura zero são removidos. Eles poderiam fazer o texto ser lido diferente do que é.
 2. Quebras de linha viram espaço: um título não abre parágrafos, listas ou citações.
-3. O markdown é escapado (`` \ * _ ~ ` | < > # - [ ] ( ) ``). Assim, um título não formata a mensagem, não esconde um link atrás de outro texto (`[texto](url)`) e não monta uma menção (`<@id>`).
+3. O markdown é escapado (`` \ * _ ~ ` | < > # - [ ] ( ) ``). Assim, um título não formata a mensagem, não esconde um link atrás de outro texto (`[texto](url)`) e não monta uma menção (`<@id>`). O rodapé do embed é a exceção: o Discord o mostra como texto puro, sem markdown, link ou menção, e um escape apareceria como barra (`DiscordText.Plain`).
 4. O texto é cortado no limite de cada campo, sem partir um escape ou um caractere em dois.
 
 Além disso:

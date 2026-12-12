@@ -16,8 +16,9 @@ namespace ArticleMonitor.Infrastructure.Persistence;
 
 internal sealed class SourceRepository(ArticleMonitorDbContext db) : ISourceRepository
 {
+    // A handful of rows: tracked, so a rename at startup is saved.
     public async Task<IReadOnlyList<Source>> ListAsync(CancellationToken cancellationToken) =>
-        await db.Sources.AsNoTracking().ToListAsync(cancellationToken);
+        await db.Sources.ToListAsync(cancellationToken);
 
     public async Task<Source?> FindAsync(int id, CancellationToken cancellationToken) =>
         await db.Sources.FindAsync([id], cancellationToken);

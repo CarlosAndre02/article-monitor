@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the Brasil de Fato WordPress RSS feed (own text, no Brasil de Fato content). -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Brasil de Fato</title>
+    <atom:link href="https://www.brasildefato.com.br/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://www.brasildefato.com.br</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Assembleia fictícia aprova plano de moradia</title>
+      <link>https://www.brasildefato.com.br/2026/11/10/assembleia-ficticia-aprova-plano-de-moradia/</link>
+      <dc:creator><![CDATA[Redação]]></dc:creator>
+      <pubDate>Tue, 10 Nov 2026 14:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.brasildefato.com.br/?p=1001</guid>
+      <description><![CDATA[Plano fictício prevê 5 mil unidades.]]></description>
+      <content:encoded><![CDATA[<p>Plano fictício prevê 5 mil unidades.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Coluna fictícia sobre a reforma tributária</title>
+      <link>https://www.brasildefato.com.br/colunista/colunista-ficticio/2026/11/09/coluna-ficticia-reforma/</link>
+      <dc:creator><![CDATA[Colunista Fictício]]></dc:creator>
+      <pubDate>Mon, 09 Nov 2026 18:30:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.brasildefato.com.br/?p=1000</guid>
+      <description><![CDATA[Análise fictícia dos efeitos da reforma.]]></description>
+      <content:encoded><![CDATA[<p>Análise fictícia dos efeitos da reforma.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Cooperativa fictícia amplia produção de alimentos</title>
+      <link>https://www.brasildefato.com.br/2026/11/08/cooperativa-ficticia-amplia-producao/</link>
+      <dc:creator><![CDATA[Redação]]></dc:creator>
+      <pubDate>Sun, 08 Nov 2026 09:15:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.brasildefato.com.br/?p=999</guid>
+      <description><![CDATA[Produção fictícia cresceu 12% no ano.]]></description>
+      <content:encoded><![CDATA[<p>Produção fictícia cresceu 12% no ano.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

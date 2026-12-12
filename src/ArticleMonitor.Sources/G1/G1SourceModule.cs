@@ -32,8 +32,11 @@ public sealed class G1SourceModule(IHttpClientFactory httpClientFactory) : ISour
     public IArticleContentExtractor Extractor { get; } = new G1ArticleExtractor();
 
     // Live coverage (/ao-vivo/) is a stream of short posts, without an article body, that keeps growing after it is
-    // collected; the story it covers is also published as regular articles.
+    // collected; ge's match pages (/jogo/) are a scoreboard with play-by-play. The story either covers is also
+    // published as regular articles.
+    private static readonly string[] NonArticleSegments = ["/ao-vivo/", "/jogo/"];
+
     private static bool IsArticle(DiscoveredArticle item) =>
         !Uri.TryCreate(item.Url, UriKind.Absolute, out var url)
-        || !url.AbsolutePath.Contains("/ao-vivo/", StringComparison.OrdinalIgnoreCase);
+        || !NonArticleSegments.Any(segment => url.AbsolutePath.Contains(segment, StringComparison.OrdinalIgnoreCase));
 }

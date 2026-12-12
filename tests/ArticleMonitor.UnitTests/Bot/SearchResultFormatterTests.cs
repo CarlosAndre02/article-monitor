@@ -15,10 +15,26 @@ public class SearchResultFormatterTests
     private static readonly DateTimeOffset Now = new(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void The_explanation_says_where_each_term_appeared() =>
+    public void The_explanation_says_where_each_term_appeared_with_the_fields_in_bold() =>
         Assert.Equal(
-            "título: IPCA · lead: juros · corpo: IPCA (3×), Copom (2×)",
-            SearchResultFormatter.Explain([new("IPCA", 1, 0, 3), new("juros", 0, 1, 0), new("Copom", 0, 0, 2)]));
+            "**título:** IPCA · **lead:** juros · **corpo:** IPCA \\(3×\\), Copom \\(2×\\)",
+            SearchResultFormatter.Explain(
+                [new("IPCA", 1, 0, 3), new("juros", 0, 1, 0), new("Copom", 0, 0, 2)], maxLength: 300));
+
+    [Fact]
+    public void The_terms_are_escaped_and_never_close_the_bold() =>
+        Assert.Equal(
+            "**título:** \\*\\*IPCA\\*\\*",
+            SearchResultFormatter.Explain([new("**IPCA**", 1, 0, 0)], maxLength: 300));
+
+    [Fact]
+    public void A_long_explanation_is_cut_within_its_limit_and_leaves_out_the_fields_with_no_room()
+    {
+        var explanation = SearchResultFormatter.Explain(
+            [new(new string('a', 40), 1, 0, 0), new("juros", 0, 0, 1)], maxLength: 30);
+
+        Assert.Equal("**título:** " + new string('a', 17) + "…", explanation);
+    }
 
     [Fact]
     public void A_result_shows_the_link_the_excerpt_and_the_relevance_with_its_parts()
@@ -31,9 +47,19 @@ public class SearchResultFormatterTests
         Assert.Equal("https://news.example/1", embed.Url);
         Assert.Equal(
             "O Copom subiu a \\[Selic\\]\\(x\\)\n\n**relevância 71%** · lexical 60% · semântica 82%\n"
-            + "título: Selic · corpo: juros \\(3×\\)",
+            + "**título:** Selic · **corpo:** juros \\(3×\\)",
             embed.Description);
         Assert.Equal(("g1", Now), (embed.Footer?.Text, embed.Timestamp));
+    }
+
+    [Fact]
+    public void The_footer_shows_the_source_without_escapes()
+    {
+        var article = Article("Selic") with { Source = "bbc-brasil" };
+
+        var embed = Assert.Single(SearchResultFormatter.Page(7, Page(article)).Embeds);
+
+        Assert.Equal("bbc-brasil", embed.Footer?.Text);
     }
 
     [Fact]

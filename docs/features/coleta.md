@@ -12,7 +12,7 @@ Nos horários marcados, o worker coleta os artigos novos de cada fonte. Ele list
 `CollectionScheduler` (Worker), `CollectionCycle` (Application) e `CollectionSchedule` (Domain).
 
 - **Fonte devida**: nenhuma execução concluída começou no horário marcado mais recente ou depois dele. Vários horários perdidos com a máquina desligada viram uma única coleta. O que conta como concluída está em [Fechamento](#5-fechamento-da-execução).
-- **Ao iniciar**: execuções presas em `Running` viram `Interrupted`, módulos sem linha no banco são registrados e as fontes devidas são coletadas (`CatchUp`).
+- **Ao iniciar**: execuções presas em `Running` viram `Interrupted`, módulos sem linha no banco são registrados, cada fonte recebe o nome do seu módulo e as fontes devidas são coletadas (`CatchUp`).
 - **Checagem**: o relógio de parede é conferido a cada minuto. Timers longos param de contar com a máquina suspensa e disparariam atrasados.
 - **Ciclo com falha**: um ciclo que falha inteiro (banco fora do ar, por exemplo) é tentado de novo no minuto seguinte.
 - **Paralelismo**: as fontes devidas são coletadas em paralelo, até `MaxConcurrentSources`. Dentro de uma fonte, a coleta é sequencial, porque o rate limit vale por host.
@@ -33,7 +33,7 @@ Um artigo é identificado pela URL canônica, normalizada assim:
 
 1. Esquema e host em minúsculas; porta padrão removida.
 2. Fragmento (`#...`) removido.
-3. Parâmetros de rastreamento (`utm_*`, `fbclid`, `gclid`) removidos.
+3. Parâmetros de rastreamento (`utm_*`, `at_*`, `fbclid`, `gclid`) removidos. O `at_*` é o do AT Internet, que a BBC põe nos links do feed: sem removê-lo, a URL listada nunca bate com o canonical da página.
 4. Demais parâmetros ordenados.
 
 O SHA-256 dessa URL é a chave única de `Articles`.

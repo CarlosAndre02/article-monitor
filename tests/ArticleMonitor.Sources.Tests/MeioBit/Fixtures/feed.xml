@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the Meio Bit WordPress RSS feed (own text, no Meio Bit content). -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Meio Bit</title>
+    <atom:link href="https://meiobit.com/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://meiobit.com/</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Console fictício ganha versão portátil</title>
+      <link>https://meiobit.com/400002/console-ficticio-versao-portatil/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Wed, 11 Nov 2026 18:56:17 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://meiobit.com/?p=400002</guid>
+      <description><![CDATA[Versão fictícia roda jogos da geração anterior.]]></description>
+      <content:encoded><![CDATA[<p>Versão fictícia roda jogos da geração anterior.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Agência espacial fictícia testa motor reutilizável</title>
+      <link>https://meiobit.com/400001/agencia-espacial-ficticia-motor/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Fri, 06 Nov 2026 12:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://meiobit.com/?p=400001</guid>
+      <description><![CDATA[Teste fictício durou 90 segundos.]]></description>
+      <content:encoded><![CDATA[<p>Teste fictício durou 90 segundos.</p><p>Texto fictício do corpo da matéria.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

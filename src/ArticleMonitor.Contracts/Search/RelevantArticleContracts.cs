@@ -12,7 +12,7 @@ public sealed record RelevantArticlePageResponse(
 
 /// <param name="Title">As published by the source: untrusted text, to be escaped before it is shown.</param>
 /// <param name="Excerpt">The start of the lead, cut at a word; null when the article has no lead. Untrusted.</param>
-/// <param name="Source">The source's key, e.g. <c>g1</c>.</param>
+/// <param name="Source">The source's name, e.g. <c>BBC News Brasil</c>.</param>
 /// <param name="Relevance">From 0 to 1: the lexical and semantic parts combined.</param>
 /// <param name="Matches">The terms found, the strongest evidence first.</param>
 public sealed record RelevantArticleResponse(

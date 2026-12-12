@@ -9,6 +9,7 @@ public class CanonicalUrlTests
     [InlineData("https://g1.globo.com/a.ghtml#comentarios", "https://g1.globo.com/a.ghtml")]
     [InlineData("https://g1.globo.com/a.ghtml?utm_source=x&utm_medium=y", "https://g1.globo.com/a.ghtml")]
     [InlineData("https://g1.globo.com/a.ghtml?b=2&fbclid=z&a=1&gclid=w", "https://g1.globo.com/a.ghtml?a=1&b=2")]
+    [InlineData("https://www.bbc.com/portuguese/c1?at_medium=RSS&at_campaign=rss", "https://www.bbc.com/portuguese/c1")]
     [InlineData("https://g1.globo.com:443/a.ghtml", "https://g1.globo.com/a.ghtml")]
     [InlineData("http://g1.globo.com:8080/a", "http://g1.globo.com:8080/a")]
     [InlineData("  https://g1.globo.com/Caminho/Com/Maiusculas  ", "https://g1.globo.com/Caminho/Com/Maiusculas")]
