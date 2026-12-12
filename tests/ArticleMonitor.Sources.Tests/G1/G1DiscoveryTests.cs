@@ -11,12 +11,29 @@ public class G1DiscoveryTests : ArticleDiscovererContractTests
     private static readonly Uri PoliticsFeed = new("https://g1.globo.com/rss/g1/politica/");
 
     [Fact]
-    public async Task Lists_the_items_of_the_three_section_feeds()
+    public async Task Lists_the_items_of_every_section_feed()
     {
         var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
 
-        // 3 + 3 + 2 articles; the technology article also listed by the economy feed is deduplicated by the core.
-        Assert.Equal(8, articles.Count);
+        // 3 + 3 + 2 on g1 and 2 + 2 on ge; the technology article also listed by the economy feed is deduplicated
+        // by the core.
+        Assert.Equal(12, articles.Count);
+    }
+
+    [Fact]
+    public async Task Lists_ge_articles_from_the_football_and_combat_feeds()
+    {
+        var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
+        var gePaths = articles
+            .Select(article => new Uri(article.Url))
+            .Where(url => url.Host == "ge.globo.com")
+            .Select(url => url.AbsolutePath)
+            .ToList();
+
+        // 2 football and 2 combat articles; the combat live coverage page is left out.
+        Assert.Equal(4, gePaths.Count);
+        Assert.Equal(2, gePaths.Count(path => path.Contains("/futebol/", StringComparison.Ordinal)));
+        Assert.Equal(2, gePaths.Count(path => path.StartsWith("/combate/noticia/", StringComparison.Ordinal)));
     }
 
     [Fact]

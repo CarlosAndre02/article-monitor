@@ -256,9 +256,9 @@ Herda os testes de contrato e adiciona o que é específico do G1.
 
 | Classe | O que protege |
 | --- | --- |
-| `G1DiscoveryTests` | Leitura dos três feeds, páginas ao vivo deixadas de fora (e mantidas as matérias com "ao-vivo" só no nome do arquivo), datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
+| `G1DiscoveryTests` | Leitura dos feeds de seção do g1 e do ge (futebol e combate), páginas ao vivo deixadas de fora (e mantidas as matérias com "ao-vivo" só no nome do arquivo), datas com offset `-0000`, lead em `atom:subtitle`, GET condicional com ETag e preservação do ETag de um feed que falhou |
 | `G1ArticleExtractorTests` | Ordem de parágrafos, intertítulos, listas e citações, remoção de boilerplate, URL canônica e falha em layout desconhecido, que aciona o extrator genérico |
-| `G1SourceModuleTests` | Definição do módulo: chave, idioma, host e feeds |
+| `G1SourceModuleTests` | Definição do módulo: chave, idioma, hosts (g1 e ge) e feeds |
 
 ### `ArticleMonitor.IntegrationTests`
 
@@ -290,11 +290,11 @@ Testes de **contrato ao vivo**: os módulos de fonte contra os sites reais, pelo
 
 | Classe | O que protege |
 | --- | --- |
-| `G1LiveTests` | Cada feed responde e lista artigos com URL HTTPS no G1, título e data; o extrator do G1 lê os 3 artigos mais recentes com pelo menos `MinExtractedChars` caracteres e sem cair no genérico |
+| `G1LiveTests` | Cada feed responde e lista artigos com URL HTTPS nos hosts da fonte, título e data; o extrator do G1 lê os 3 artigos mais recentes de cada host (g1 e ge) com pelo menos `MinExtractedChars` caracteres e sem cair no genérico. Uma página 404 é pulada, porque o feed às vezes lista matéria retirada do ar, e o teste só falha se todas as tentadas derem 404 |
 | `EmbeddingLiveTests` | O Ollama local devolve vetores de 256 dimensões e norma 1 para um artigo sem lead e uma palavra sem descrição, e um artigo do tema fica mais próximo da palavra que um sem relação |
 
 - **Só estrutura:** nunca conferem um artigo específico, porque as matérias mudam todo dia. O texto baixado não é gravado.
-- **Educados:** poucas requisições (uns 10 s no G1), com o mesmo User-Agent e as mesmas regras do worker.
+- **Educados:** poucas requisições (uns 20 s no G1), com o mesmo User-Agent e as mesmas regras do worker.
 - **Explícitos:** compilam com a solução, então não ficam desatualizados, mas só rodam quando pedidos:
 
 ```bash

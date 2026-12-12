@@ -6,17 +6,23 @@ using ArticleMonitor.Sources.Common.Rss;
 
 namespace ArticleMonitor.Sources.G1;
 
-/// <summary>G1 (g1.globo.com): politics, economy and technology sections, discovered through their RSS feeds.</summary>
+/// <summary>
+/// Globo news: G1 (g1.globo.com) politics, economy and technology sections and ge (ge.globo.com, Globo's sports
+/// site) football and combat sports, discovered through their RSS feeds. Both sites share the article page layout,
+/// so one extractor reads both.
+/// </summary>
 public sealed class G1SourceModule(IHttpClientFactory httpClientFactory) : ISourceModule
 {
     public static SourceDefinition SourceDefinition { get; } =
-        new(SourceKey.From("g1"), "G1", "pt-BR", ["g1.globo.com"]);
+        new(SourceKey.From("g1"), "G1", "pt-BR", ["g1.globo.com", "ge.globo.com"]);
 
     public static IReadOnlyList<FeedSource> Feeds { get; } =
     [
         new("Política", new Uri("https://g1.globo.com/rss/g1/politica/")),
         new("Economia", new Uri("https://g1.globo.com/rss/g1/economia/")),
         new("Tecnologia", new Uri("https://g1.globo.com/rss/g1/tecnologia/")),
+        new("Futebol", new Uri("https://ge.globo.com/rss/ge/futebol/")),
+        new("Combate", new Uri("https://ge.globo.com/rss/ge/combate/")),
     ];
 
     public SourceDefinition Definition => SourceDefinition;

@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Synthetic fixture with the structure of the ge football RSS feed (own text, no ge content).
+     The first item is dated between the g1 items, so the newest-first order is checked across both sites. -->
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title>ge &gt; futebol</title>
+    <link>https://ge.globo.com/futebol/</link>
+    <description>Fixture sintética do feed de futebol.</description>
+    <language>pt-BR</language>
+    <atom:link href="https://ge.globo.com/rss/ge/futebol/" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Time fictício vence clássico e assume a liderança</title>
+      <atom:subtitle>Gol fictício nos acréscimos decidiu a partida no estádio lotado.</atom:subtitle>
+      <link>https://ge.globo.com/futebol/times/time-ficticio/noticia/2026/11/10/time-ficticio-vence-classico.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/futebol/times/time-ficticio/noticia/2026/11/10/time-ficticio-vence-classico.ghtml</guid>
+      <description><![CDATA[<img src="https://s2-ge.glbimg.com/exemplo-estadio.jpg" /><br />Gol fictício nos acréscimos.]]></description>
+      <media:content url="https://s2-ge.glbimg.com/exemplo-estadio.jpg" medium="image"/>
+      <category>globoesporte.com</category>
+      <pubDate>Tue, 10 Nov 2026 15:10:00 -0000</pubDate>
+    </item>
+    <item>
+      <title>Clube fictício anuncia técnico para a próxima temporada</title>
+      <atom:subtitle>Treinador fictício assina contrato de dois anos.</atom:subtitle>
+      <link>https://ge.globo.com/sp/futebol/noticia/2026/11/07/clube-ficticio-anuncia-tecnico.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/sp/futebol/noticia/2026/11/07/clube-ficticio-anuncia-tecnico.ghtml</guid>
+      <description><![CDATA[Treinador fictício assina contrato de dois anos.]]></description>
+      <category>globoesporte.com</category>
+      <pubDate>Sat, 07 Nov 2026 20:45:00 -0000</pubDate>
+    </item>
+  </channel>
+</rss>

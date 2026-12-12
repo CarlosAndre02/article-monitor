@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Synthetic fixture with the structure of the ge combat sports RSS feed (own text, no ge content).
+     The first item is live coverage, which ge publishes under /combate/ao-vivo/. -->
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title>ge &gt; combate</title>
+    <link>https://ge.globo.com/combate/</link>
+    <description>Fixture sintética do feed de combate.</description>
+    <language>pt-BR</language>
+    <atom:link href="https://ge.globo.com/rss/ge/combate/" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Evento fictício de MMA: acompanhe as lutas ao vivo</title>
+      <atom:subtitle>Card fictício tem disputa de cinturão na luta principal.</atom:subtitle>
+      <link>https://ge.globo.com/combate/ao-vivo/evento-ficticio-de-mma-ao-vivo.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/combate/ao-vivo/evento-ficticio-de-mma-ao-vivo.ghtml</guid>
+      <description><![CDATA[Card fictício tem disputa de cinturão.]]></description>
+      <category>globoesporte.com</category>
+      <pubDate>Wed, 11 Nov 2026 23:00:00 -0000</pubDate>
+    </item>
+    <item>
+      <title>Lutador fictício nocauteia rival no primeiro round</title>
+      <atom:subtitle>Vitória fictícia garante vaga na disputa do título.</atom:subtitle>
+      <link>https://ge.globo.com/combate/noticia/2026/11/11/lutador-ficticio-nocauteia-rival.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/combate/noticia/2026/11/11/lutador-ficticio-nocauteia-rival.ghtml</guid>
+      <description><![CDATA[<img src="https://s2-ge.glbimg.com/exemplo-octogono.jpg" /><br />Vitória fictícia garante vaga.]]></description>
+      <media:content url="https://s2-ge.glbimg.com/exemplo-octogono.jpg" medium="image"/>
+      <category>globoesporte.com</category>
+      <pubDate>Wed, 11 Nov 2026 08:15:00 -0000</pubDate>
+    </item>
+    <item>
+      <title>Campeã fictícia de boxe defende o cinturão em dezembro</title>
+      <atom:subtitle>Luta fictícia será a terceira defesa do título.</atom:subtitle>
+      <link>https://ge.globo.com/combate/noticia/2026/11/06/campea-ficticia-defende-cinturao.ghtml</link>
+      <guid isPermaLink="true">https://ge.globo.com/combate/noticia/2026/11/06/campea-ficticia-defende-cinturao.ghtml</guid>
+      <description><![CDATA[Luta fictícia será a terceira defesa do título.]]></description>
+      <category>globoesporte.com</category>
+      <pubDate>Fri, 06 Nov 2026 17:30:00 -0000</pubDate>
+    </item>
+  </channel>
+</rss>

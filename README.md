@@ -174,7 +174,7 @@ src/
                                    (Ollama or Anthropic), the Ollama embedder, the Lucene text analyzer and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
     Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
-    G1/                            G1 module: definition (host, language, feeds) and G1-specific extractor
+    G1/                            G1 module (g1 and ge): definition (hosts, language, feeds) and G1-specific extractor
   ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation, the
                                    embedding and the relevance scoring services
   ArticleMonitor.Contracts/        DTOs, the key header and the keyword limits, shared by the API and the bot
