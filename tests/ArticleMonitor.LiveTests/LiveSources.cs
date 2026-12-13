@@ -6,8 +6,10 @@ using ArticleMonitor.Sources.BbcBrasil;
 using ArticleMonitor.Sources.BrasilDeFato;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
+using ArticleMonitor.Sources.InfoMoney;
 using ArticleMonitor.Sources.ManualDoUsuario;
 using ArticleMonitor.Sources.MeioBit;
+using ArticleMonitor.Sources.OAntagonista;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -44,6 +46,8 @@ public sealed class LiveSources : IDisposable
             .AddAgenciaPublicaSource()
             .AddMeioBitSource()
             .AddManualDoUsuarioSource()
+            .AddInfoMoneySource()
+            .AddOAntagonistaSource()
             .BuildServiceProvider();
     }
 

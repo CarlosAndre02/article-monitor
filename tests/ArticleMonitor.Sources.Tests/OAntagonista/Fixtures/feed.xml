@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the O Antagonista WordPress RSS feed, page 1 (own text, no O Antagonista content). -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>O Antagonista</title>
+    <atom:link href="https://oantagonista.com.br/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://oantagonista.com.br/</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Senado fictício aprova reforma</title>
+      <link>https://oantagonista.com.br/brasil/senado-ficticio-aprova-reforma/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 15:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800006</guid>
+      <description><![CDATA[<p>Votação fictícia termina com 50 votos.</p>]]></description>
+    </item>
+    <item>
+      <title>Cidade fictícia tem pedra com um buraco no meio</title>
+      <link>https://oantagonista.com.br/ladooa/entretenimento/cidade-ficticia-tem-pedra-com-buraco/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 14:50:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800005</guid>
+      <description><![CDATA[<p>Curiosidade fictícia de turismo.</p>]]></description>
+    </item>
+    <item>
+      <title>Programa fictício debate o orçamento</title>
+      <link>https://oantagonista.com.br/videos/papo-antagonista/programa-ficticio-debate-orcamento/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 14:40:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800004</guid>
+      <description><![CDATA[<p>Resumo fictício de um programa em vídeo.</p>]]></description>
+    </item>
+    <item>
+      <title>País fictício convoca eleições</title>
+      <link>https://oantagonista.com.br/mundo/pais-ficticio-convoca-eleicoes/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 14:30:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800003</guid>
+      <description><![CDATA[<p>Governo fictício marca votação para março.</p>]]></description>
+    </item>
+  </channel>
+</rss>

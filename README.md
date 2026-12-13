@@ -173,9 +173,11 @@ src/
                                    (resilience, per-host rate limit, robots.txt, response size limit), the LLM client
                                    (Ollama or Anthropic), the Ollama embedder, the Lucene text analyzer and telemetry
   ArticleMonitor.Sources/          Source modules, one folder each
-    Common/                        Reusable building blocks (RSS discoverer, generic readability extractor)
+    Common/                        Reusable building blocks (RSS discoverers, plain and paged; generic readability
+                                   extractor)
     G1/                            G1 module (g1 and ge): definition (hosts, language, feeds) and G1-specific extractor
-    BbcBrasil/                     BBC News Brasil module, with its own extractor (by stable attributes)
+    BbcBrasil/, InfoMoney/         Modules with their own extractor (by stable attributes)
+    OAntagonista/                  O Antagonista module, the generic extractor without the site's boilerplate
     BrasilDeFato/, AgenciaPublica/, MeioBit/, ManualDoUsuario/
                                    Modules read by the generic extractor
   ArticleMonitor.Worker/           Composition root, the scheduled collection, the term cloud generation, the

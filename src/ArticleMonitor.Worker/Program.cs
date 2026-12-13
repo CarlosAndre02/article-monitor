@@ -9,8 +9,10 @@ using ArticleMonitor.Sources.BbcBrasil;
 using ArticleMonitor.Sources.BrasilDeFato;
 using ArticleMonitor.Sources.Common;
 using ArticleMonitor.Sources.G1;
+using ArticleMonitor.Sources.InfoMoney;
 using ArticleMonitor.Sources.ManualDoUsuario;
 using ArticleMonitor.Sources.MeioBit;
+using ArticleMonitor.Sources.OAntagonista;
 using ArticleMonitor.Worker;
 using ArticleMonitor.Worker.Commands;
 
@@ -36,7 +38,9 @@ builder.Services
     .AddBrasilDeFatoSource()
     .AddAgenciaPublicaSource()
     .AddMeioBitSource()
-    .AddManualDoUsuarioSource();
+    .AddManualDoUsuarioSource()
+    .AddInfoMoneySource()
+    .AddOAntagonistaSource();
 
 if (ArticlesCommand.IsInvoked(args))
 {

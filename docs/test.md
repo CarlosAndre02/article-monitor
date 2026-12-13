@@ -250,7 +250,13 @@ Testes de **contrato** que todo módulo de fonte herda. Não rodam sozinhos: cad
 
 É isso que permite adicionar uma fonte sem revisar o núcleo: se o módulo passa no contrato, a regra de parada e o restante da coleta funcionam com ele.
 
-Utilitários da raiz do projeto: `SourceFixtures` lê as fixtures da pasta de cada módulo, e `RssSourceDiscoveryTests` herda o contrato do discoverer e serve cada feed de um módulo que usa o `RssDiscoverer` pela fixture com o nome do último segmento da URL (`…/feed/` → `feed.xml`).
+Utilitários da raiz do projeto: `SourceFixtures` lê as fixtures da pasta de cada módulo, `RssSourceDiscoveryTests` herda o contrato do discoverer e serve cada feed de um módulo que usa o `RssDiscoverer` pela fixture com o nome do último segmento da URL (`…/feed/` → `feed.xml`), e `PagedRssSourceDiscoveryTests` faz o mesmo para o `PagedRssDiscoverer`, com a página N em `feed-N.xml` e 404 depois da última.
+
+#### `Common/`
+
+| Classe | O que protege |
+| --- | --- |
+| `PagedRssDiscovererTests` | Herda o contrato. Lê página por página até o 404, sem repetir o item empurrado para a página seguinte; só pede uma página quando o consumidor quer mais; primeira página sem mudança (304) encerra sem itens e mantém o estado; os validadores da primeira página ficam salvos mesmo se o consumidor parar no primeiro item; uma página seguinte com falha é reportada e mantém o estado anterior; site que ignora o número da página encerra; teto de páginas; segue além de uma página toda filtrada; número da página somado a uma URL com query |
 
 #### `G1/`
 
@@ -264,13 +270,16 @@ Herda os testes de contrato e adiciona o que é específico do G1.
 
 #### Demais módulos
 
-Cada pasta (`BbcBrasil/`, `BrasilDeFato/`, `AgenciaPublica/`, `MeioBit/`, `ManualDoUsuario/`) tem `<Módulo>SourceModuleTests`, com a definição (chave, idioma, host e feeds), e `<Módulo>DiscoveryTests`, que herda `RssSourceDiscoveryTests` e confere os itens listados. Além disso:
+Cada pasta (`BbcBrasil/`, `BrasilDeFato/`, `AgenciaPublica/`, `MeioBit/`, `ManualDoUsuario/`, `InfoMoney/`, `OAntagonista/`) tem `<Módulo>SourceModuleTests`, com a definição (chave, idioma, host e feeds), e `<Módulo>DiscoveryTests`, que herda `RssSourceDiscoveryTests` (ou `PagedRssSourceDiscoveryTests`) e confere os itens listados. Além disso:
 
 | Classe | O que protege |
 | --- | --- |
 | `BbcBrasilDiscoveryTests` | Só as páginas do serviço brasileiro (`/portuguese/`) entram; o encurtador `bbc.in` e os outros serviços de idioma ficam de fora |
 | `BbcBrasilArticleExtractorTests` | Parágrafos e intertítulos em ordem, sem byline, crédito e legenda de foto, blocos laterais nem a equipe de produção; URL canônica; falha em layout desconhecido |
 | `AgenciaPublicaDiscoveryTests` | Episódios de podcast deixados de fora |
+| `InfoMoneyArticleExtractorTests` | Parágrafos, intertítulos, listas e citações em ordem, sem anúncio, chamadas de newsletter e do planner, "Leia também" nem item de lista que é só link para outra matéria; URL canônica; falha em layout desconhecido |
+| `OAntagonistaDiscoveryTests` | "Lado OA" (`/ladooa/`) e páginas de vídeo deixados de fora, nas duas páginas do feed |
+| `OAntagonistaArticleExtractorTests` | Texto do genérico sem o "Leia mais" e sem a chamada final do site |
 
 ### `ArticleMonitor.IntegrationTests`
 
@@ -302,8 +311,9 @@ Testes de **contrato ao vivo**: os módulos de fonte contra os sites reais, pelo
 
 | Classe | O que protege |
 | --- | --- |
-| `SourceLiveTests` | Base de todas as fontes. Cada feed responde e lista artigos nos hosts da fonte, com URL HTTPS, título e data; itens fora dos hosts são tolerados, porque o núcleo os descarta. O extrator do módulo lê os 3 artigos mais recentes de cada host com pelo menos `MinExtractedChars` caracteres, sem depender do fallback do núcleo. Uma página 404 é pulada, porque o feed às vezes lista matéria retirada do ar, e o teste só falha se todas as tentadas derem 404 |
-| `G1LiveTests`, `BbcBrasilLiveTests`, `BrasilDeFatoLiveTests`, `AgenciaPublicaLiveTests`, `MeioBitLiveTests`, `ManualDoUsuarioLiveTests` | Uma subclasse por fonte, em `SourcesLiveTests.cs`, que declara os feeds e os hosts |
+| `SourceLiveTests` | Base de todas as fontes. Cada feed responde e lista artigos nos hosts da fonte, com URL HTTPS, título e data; itens fora dos hosts são tolerados, porque o núcleo os descarta. O extrator do módulo lê os 3 artigos mais recentes de cada host com pelo menos `MinExtractedChars` caracteres, sem depender do fallback do núcleo, lendo o feed sob demanda, como o núcleo, para um feed paginado não ser lido inteiro. O canonical pode apontar para outro site (matéria republicada), porque o núcleo então mantém a URL listada, mas precisa ser uma URL HTTPS. Uma página 404 é pulada, porque o feed às vezes lista matéria retirada do ar, e o teste só falha se todas as tentadas derem 404 |
+| `G1LiveTests`, `BbcBrasilLiveTests`, `BrasilDeFatoLiveTests`, `AgenciaPublicaLiveTests`, `MeioBitLiveTests`, `ManualDoUsuarioLiveTests`, `InfoMoneyLiveTests`, `OAntagonistaLiveTests` | Uma subclasse por fonte, em `SourcesLiveTests.cs`, que declara os feeds e os hosts |
+| `PagedFeedsLiveTests` | Cada feed paginado (InfoMoney e O Antagonista) ainda pagina: a segunda página acrescenta itens, e as duas juntas seguem do mais novo para o mais antigo |
 | `EmbeddingLiveTests` | O Ollama local devolve vetores de 256 dimensões e norma 1 para um artigo sem lead e uma palavra sem descrição, e um artigo do tema fica mais próximo da palavra que um sem relação |
 
 - **Só estrutura:** nunca conferem um artigo específico, porque as matérias mudam todo dia. O texto baixado não é gravado.

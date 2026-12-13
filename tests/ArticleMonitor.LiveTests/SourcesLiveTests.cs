@@ -2,8 +2,10 @@ using ArticleMonitor.Sources.AgenciaPublica;
 using ArticleMonitor.Sources.BbcBrasil;
 using ArticleMonitor.Sources.BrasilDeFato;
 using ArticleMonitor.Sources.G1;
+using ArticleMonitor.Sources.InfoMoney;
 using ArticleMonitor.Sources.ManualDoUsuario;
 using ArticleMonitor.Sources.MeioBit;
+using ArticleMonitor.Sources.OAntagonista;
 
 namespace ArticleMonitor.LiveTests;
 
@@ -55,4 +57,20 @@ public sealed class ManualDoUsuarioLiveTests(LiveSources sources)
     public static TheoryData<string> Feeds => LabelsOf(ManualDoUsuarioSourceModule.Feeds);
 
     public static TheoryData<string> Hosts => HostsOf(ManualDoUsuarioSourceModule.SourceDefinition);
+}
+
+public sealed class InfoMoneyLiveTests(LiveSources sources)
+    : SourceLiveTests(sources, InfoMoneySourceModule.SourceDefinition, [InfoMoneySourceModule.Feed])
+{
+    public static TheoryData<string> Feeds => LabelsOf([InfoMoneySourceModule.Feed]);
+
+    public static TheoryData<string> Hosts => HostsOf(InfoMoneySourceModule.SourceDefinition);
+}
+
+public sealed class OAntagonistaLiveTests(LiveSources sources)
+    : SourceLiveTests(sources, OAntagonistaSourceModule.SourceDefinition, [OAntagonistaSourceModule.Feed])
+{
+    public static TheoryData<string> Feeds => LabelsOf([OAntagonistaSourceModule.Feed]);
+
+    public static TheoryData<string> Hosts => HostsOf(OAntagonistaSourceModule.SourceDefinition);
 }

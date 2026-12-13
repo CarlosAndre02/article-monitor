@@ -36,7 +36,8 @@ Critérios de aceite:
 ### R2. Fontes
 
 - G1, nas editorias de política, economia e tecnologia, e ge, o site de esporte da Globo, nas de futebol e combate. As páginas de cobertura ao vivo (`/ao-vivo/`) e as páginas de jogo do ge (`/jogo/`) ficam de fora: são posts curtos ou placar com lance a lance, sem corpo de matéria, e o assunto também sai em matérias comuns.
-- Pelo feed geral: BBC News Brasil, Brasil de Fato, Agência Pública, Meio Bit e Manual do Usuário. Os episódios de podcast da Agência Pública ficam de fora, porque a página é um player com notas, não uma matéria.
+- Pelo feed geral: BBC News Brasil, Brasil de Fato, Agência Pública, Meio Bit, Manual do Usuário, InfoMoney e O Antagonista. Os episódios de podcast da Agência Pública ficam de fora, porque a página é um player com notas, não uma matéria.
+- O Antagonista sem o "Lado OA" (`/ladooa/`), seção de curiosidades e matérias de turismo e consumo que ocupa a maior parte do feed, e sem as páginas de vídeo (`/videos/`), que são um resumo curto de um programa cujo assunto também sai em matéria.
 - As fontes avaliadas e os motivos de cada uma ter entrado ou não estão na [análise de fontes candidatas](adr/analyses/fontes-rss-candidatas.md).
 - Fontes em outros idiomas, como o NYT em inglês. Fontes com paywall entram pela API oficial, com conteúdo parcial.
 - Artigo com conteúdo parcial é um caso normal: ele continua consultável pelo título e pelo lead.

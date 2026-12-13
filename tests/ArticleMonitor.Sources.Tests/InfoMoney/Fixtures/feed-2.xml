@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the InfoMoney WordPress RSS feed, page 2 (own text, no InfoMoney content). -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>InfoMoney</title>
+    <atom:link href="https://www.infomoney.com.br/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://www.infomoney.com.br/</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Renda fixa fictícia rende mais que a poupança</title>
+      <link>https://www.infomoney.com.br/onde-investir/renda-fixa-ficticia-rende-mais/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 14:00:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.infomoney.com.br/?p=900003</guid>
+      <description><![CDATA[<p>Comparação fictícia de títulos públicos.</p>]]></description>
+    </item>
+    <item>
+      <title>Empresa fictícia anuncia fusão</title>
+      <link>https://www.infomoney.com.br/business/empresa-ficticia-anuncia-fusao/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 13:20:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.infomoney.com.br/?p=900002</guid>
+      <description><![CDATA[<p>Acordo fictício cria grupo de varejo.</p>]]></description>
+    </item>
+    <item>
+      <title>Governo fictício envia orçamento ao Congresso</title>
+      <link>https://www.infomoney.com.br/politica/governo-ficticio-envia-orcamento/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 12:45:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://www.infomoney.com.br/?p=900001</guid>
+      <description><![CDATA[<p>Proposta fictícia prevê superávit.</p>]]></description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture with the structure of the O Antagonista WordPress RSS feed, page 2 (own text, no O Antagonista content). -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>O Antagonista</title>
+    <atom:link href="https://oantagonista.com.br/feed/" rel="self" type="application/rss+xml"/>
+    <link>https://oantagonista.com.br/</link>
+    <description>Fixture sintética.</description>
+    <language>pt-BR</language>
+    <item>
+      <title>Orações fictícias para o feriado</title>
+      <link>https://oantagonista.com.br/ladooa/variedades/oracoes-ficticias-para-o-feriado/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 14:10:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800002</guid>
+      <description><![CDATA[<p>Lista fictícia de orações.</p>]]></description>
+    </item>
+    <item>
+      <title>O caso fictício do banco</title>
+      <link>https://oantagonista.com.br/analise/o-caso-ficticio-do-banco/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 13:50:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800001</guid>
+      <description><![CDATA[<p>Análise fictícia de uma investigação.</p>]]></description>
+    </item>
+    <item>
+      <title>Juros fictícios sobem</title>
+      <link>https://oantagonista.com.br/economia/juros-ficticios-sobem/</link>
+      <dc:creator><![CDATA[Autor Fictício]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 13:30:00 +0000</pubDate>
+      <category><![CDATA[Fictícia]]></category>
+      <guid isPermaLink="false">https://oantagonista.com.br/?p=800000</guid>
+      <description><![CDATA[<p>Banco central fictício eleva a taxa.</p>]]></description>
+    </item>
+  </channel>
+</rss>

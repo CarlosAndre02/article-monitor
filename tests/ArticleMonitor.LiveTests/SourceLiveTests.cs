@@ -59,14 +59,15 @@ public abstract class SourceLiveTests(
     public async Task The_extractor_reads_the_latest_articles_of_each_host(string host)
     {
         var module = sources.Module(definition.Key.Value);
-        var (articles, failures) = await DiscoverAsync(module.Discoverer);
-        AssertNone(failures);
+        var context = new DiscoveryContext(previousState: null);
 
-        var latestOnHost = articles
+        // Lazily, as the core reads: a paged feed is only read as far as the pages needed.
+        var latestOnHost = await module.Discoverer.DiscoverAsync(context, Ct)
             .Select(article => new Uri(article.Url))
             .Where(url => url.Host == host)
             .Take(MaxPagesToTry)
-            .ToList();
+            .ToListAsync(Ct);
+        AssertNone(context.Failures);
         Assert.NotEmpty(latestOnHost);
 
         var problems = new List<string>();
@@ -102,9 +103,11 @@ public abstract class SourceLiveTests(
         var result = extractor.Extract(page.Html, url);
         if (!result.IsSuccess) return [$"{url}: extraction failed ({result.FailureReason})"];
         if (result.Text.Length < MinExtractedChars) return [$"{url}: only {result.Text.Length} chars extracted"];
-        if (result.CanonicalUrl is { } canonical && !IsHttpsOnTheSource(canonical))
+        // A canonical on another site is fine: a republished piece points to its original, and the core then keeps
+        // the listed URL. A canonical that is not a URL at all means the extractor read the wrong element.
+        if (result.CanonicalUrl is { } canonical && !IsHttps(canonical))
         {
-            return [$"{url}: canonical URL off the source ({canonical})"];
+            return [$"{url}: canonical is not an HTTPS URL ({canonical})"];
         }
 
         return [];
@@ -125,6 +128,8 @@ public abstract class SourceLiveTests(
     private bool IsOnTheSource(string raw) =>
         CanonicalUrl.TryCreate(raw, out var url) && url.IsOnAnyHost(definition.AllowedHosts);
 
-    private bool IsHttpsOnTheSource(string raw) =>
-        IsOnTheSource(raw) && raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+    private bool IsHttpsOnTheSource(string raw) => IsOnTheSource(raw) && IsHttps(raw);
+
+    private static bool IsHttps(string raw) =>
+        CanonicalUrl.TryCreate(raw, out _) && raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 }
