@@ -13,6 +13,7 @@ using ArticleMonitor.Application.Search;
 using ArticleMonitor.Infrastructure.Http;
 using ArticleMonitor.Infrastructure.Http.Robots;
 using ArticleMonitor.Infrastructure.Persistence;
+using ArticleMonitor.Infrastructure.Persistence.Queries;
 using ArticleMonitor.Infrastructure.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

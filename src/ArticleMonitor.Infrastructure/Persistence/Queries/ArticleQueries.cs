@@ -1,7 +1,7 @@
 using ArticleMonitor.Application.Articles;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.Infrastructure.Persistence;
+namespace ArticleMonitor.Infrastructure.Persistence.Queries;
 
 internal sealed class ArticleQueries(ArticleMonitorDbContext db) : IArticleQueries
 {

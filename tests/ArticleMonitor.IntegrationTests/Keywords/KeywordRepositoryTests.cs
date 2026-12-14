@@ -1,6 +1,7 @@
 using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Keywords;
 using ArticleMonitor.Infrastructure.Persistence;
+using ArticleMonitor.Infrastructure.Persistence.Queries;
 using ArticleMonitor.IntegrationTests.Collection;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;

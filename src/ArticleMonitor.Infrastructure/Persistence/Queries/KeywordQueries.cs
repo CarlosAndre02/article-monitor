@@ -3,7 +3,7 @@ using ArticleMonitor.Application.Keywords;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.Infrastructure.Persistence;
+namespace ArticleMonitor.Infrastructure.Persistence.Queries;
 
 internal sealed class KeywordQueries(ArticleMonitorDbContext db) : IKeywordQueries
 {

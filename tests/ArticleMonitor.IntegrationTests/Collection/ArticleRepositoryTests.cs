@@ -2,6 +2,7 @@ using ArticleMonitor.Application.Persistence;
 using ArticleMonitor.Domain.Articles;
 using ArticleMonitor.Domain.Sources;
 using ArticleMonitor.Infrastructure.Persistence;
+using ArticleMonitor.Infrastructure.Persistence.Queries;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArticleMonitor.IntegrationTests.Collection;

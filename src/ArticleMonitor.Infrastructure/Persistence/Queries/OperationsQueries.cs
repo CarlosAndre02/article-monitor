@@ -2,7 +2,7 @@ using ArticleMonitor.Application.Operations;
 using ArticleMonitor.Domain.Keywords;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.Infrastructure.Persistence;
+namespace ArticleMonitor.Infrastructure.Persistence.Queries;
 
 internal sealed class OperationsQueries(ArticleMonitorDbContext db) : IOperationsQueries
 {

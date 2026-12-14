@@ -2,7 +2,7 @@ using ArticleMonitor.Application.Search;
 using ArticleMonitor.Domain.Scoring;
 using Microsoft.EntityFrameworkCore;
 
-namespace ArticleMonitor.Infrastructure.Persistence;
+namespace ArticleMonitor.Infrastructure.Persistence.Queries;
 
 /// <summary>
 /// Every read seeks the clustered key (KeywordId, ArticleId) of the keyword's scores, filters the threshold on the
