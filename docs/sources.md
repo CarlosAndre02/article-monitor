@@ -48,5 +48,22 @@ Antes de escrever as fixtures, valide o discoverer e o extrator contra o site re
 
 ## Desativar uma fonte
 
-- **Pausa**: `IsEnabled = 0` na tabela `Sources`. A fonte para de ser coletada, mas o histórico fica.
-- **Remoção do código**: tirar o registro do módulo no Worker. A linha no banco continua, e o Worker a ignora com um aviso no log.
+- **Pausa**: `IsEnabled = 0` na tabela `Sources`. A fonte para de ser coletada, mas o histórico fica: o `/status` a mostra como desabilitada, e os artigos dela seguem nas buscas e nas entregas até a [retenção](features/retencao.md) apagá-los.
+- **Remoção do código**: tirar o registro do módulo no Worker. A linha no banco continua, e o Worker avisa no log, a cada checagem da agenda (uma por minuto), que a fonte não tem módulo. Pausar a fonte cala o aviso; removê-la do banco também.
+- **Remoção completa**: depois de tirar o módulo, apagar a fonte e tudo o que ela coletou, com o worker parado. Artigos e execuções apontam para a fonte com `Restrict`, então saem antes dela; scores e embeddings saem com os artigos, em cascata. A posição de entrega dos canais é só um id de artigo, sem foreign key, e não quebra.
+
+  ```bash
+  docker compose exec -T sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d ArticleMonitor -b' <<'SQL'
+  BEGIN TRANSACTION;
+  DECLARE @id int = (SELECT Id FROM Sources WHERE [Key] = '<chave-da-fonte>');
+  DELETE FROM Articles WHERE SourceId = @id;
+  DELETE FROM CollectionRuns WHERE SourceId = @id;
+  DELETE FROM Sources WHERE Id = @id;
+  COMMIT;
+  GO
+  SQL
+  ```
+
+  Com `-b`, um erro interrompe o lote antes do `COMMIT`, e a transação é desfeita ao fechar a conexão: ou sai tudo, ou nada.
+
+O `$MSSQL_SA_PASSWORD` só existe dentro do container (vem do `.env` pelo compose), por isso o comando roda num `bash -c` com aspas simples: assim a variável é expandida lá dentro, e não no terminal, onde estaria vazia.
