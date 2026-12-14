@@ -69,6 +69,7 @@ Se a fonte acaba sem nenhuma dessas condições, o motivo é `EndOfSource`.
 `ArticleIngestor` e `ArticleContentReader` (Application), com o extrator do módulo da fonte. Vale para cada artigo novo.
 
 1. A página é baixada. Se o robots.txt a bloqueia ou o download falha, o artigo é gravado como `LeadOnly`, com o título e o lead da listagem.
+   O mesmo vale quando os redirecionamentos terminam fora dos `AllowedHosts` da fonte, o que conta como falha. Um open redirect no site, ou um item de feed adulterado, faria o texto de outro site ser gravado, pontuado e enviado com o nome da fonte.
 2. O extrator do módulo roda. Se o texto tiver pelo menos `MinExtractedChars`, vale.
 3. Senão, roda o extrator genérico (`ReadabilityExtractor`); se ele trouxer texto suficiente, vale e conta como `ExtractionFallback`.
 4. Se o genérico também falhar, vale o texto curto do módulo, se houver; senão o artigo fica `LeadOnly`.
@@ -149,7 +150,7 @@ requisição
 ```
 
 A ordem tem consequências:
-- Um redirecionamento é tratado como uma requisição nova: o destino passa pela checagem de HTTPS, pelo robots.txt do host dele e pelo rate limit dele. O destino pode estar em outro host.
+- Um redirecionamento é tratado como uma requisição nova: o destino passa pela checagem de HTTPS, pelo robots.txt do host dele e pelo rate limit dele. O destino pode estar em outro host: o pipeline segue, e o `PageFetcher` informa a URL final para que a [leitura do texto](#3-leitura-do-texto) descarte uma página que saiu da fonte.
 - O robots.txt é checado uma vez por salto, não a cada retry.
 - Cada retry também espera sua vez no host.
 - A espera na fila do rate limiter conta dentro do timeout de 10 s de cada tentativa.
@@ -163,7 +164,7 @@ Existe um segundo cliente, `robots`, usado só para baixar o robots.txt. Ele tem
 Toda URL que o coletor acessa vem de fora: feeds, links das listagens e redirecionamentos. Sem as regras abaixo, uma fonte comprometida poderia apontar o coletor para a própria máquina ou para a rede dela (SSRF), e a resposta seria gravada como artigo.
 
 - **Só HTTPS**: em HTTP, qualquer um no caminho pode alterar o conteúdo, que seria gravado como da fonte. Uma URL `http://` falha antes de qualquer acesso à rede, inclusive como destino de redirecionamento.
-- **Só endereços públicos**: o `PublicNetworkConnector` resolve o DNS e conecta só a endereços fora das faixas de uso especial (loopback, redes privadas, link-local, que inclui o endpoint de metadados das nuvens, CGNAT, multicast e reservadas). Um host sem endereço público falha. A checagem é sobre o endereço efetivamente conectado, então um DNS que muda de resposta entre a validação e a conexão (DNS rebinding) não a contorna.
+- **Só endereços públicos**: o `PublicNetworkConnector` resolve o DNS e conecta só a endereços fora das faixas de uso especial (loopback, redes privadas, link-local, que inclui o endpoint de metadados das nuvens, CGNAT, multicast e reservadas). Os prefixos IPv6 de transição (IPv4-compatível, NAT64, 6to4 e Teredo) são recusados inteiros, porque carregam um endereço IPv4 qualquer, inclusive privado. Um host sem endereço público falha. A checagem é sobre o endereço efetivamente conectado, então um DNS que muda de resposta entre a validação e a conexão (DNS rebinding) não a contorna.
 
 ### robots.txt
 
@@ -204,6 +205,7 @@ O pipeline é um por host (`SelectPipelineByAuthority`), nos dois clientes. Com 
 | Caminho proibido pelo robots.txt (`RobotsDisallowedException`) | Página `BlockedByRobots` (artigo `LeadOnly`) ou feed com falha reportada |
 | Erro de rede, timeout, circuito aberto, resposta grande demais, status não 2xx | Falha da página ou do feed; a execução continua |
 | URL sem HTTPS, host sem endereço público, mais de 5 redirecionamentos | Falha da página ou do feed; a execução continua |
+| Página cujo redirecionamento termina fora dos `AllowedHosts` | Falha da página (artigo `LeadOnly`); a execução continua |
 | Cancelamento por desligamento | Propaga, e a execução vira `Interrupted` |
 
 Nos testes dos módulos, o `StubHttpClientFactory` (em `ArticleMonitor.Sources.Tests`) devolve um `HttpClient` com respostas falsas no lugar de todo esse pipeline. O pipeline em si é testado em `CollectorHttpPipelineTests`, com a composição real da Infrastructure e só a rede trocada por um stub.

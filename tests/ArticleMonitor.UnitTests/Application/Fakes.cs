@@ -87,7 +87,7 @@ internal sealed class FakePageFetcher : IPageFetcher
         OnFetch?.Invoke(url);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var page = _pages.GetValueOrDefault(url) ?? PageFetchResult.Fetched("text:" + new string('x', 300));
+        var page = _pages.GetValueOrDefault(url) ?? PageFetchResult.Fetched("text:" + new string('x', 300), url);
         return Task.FromResult(page);
     }
 }

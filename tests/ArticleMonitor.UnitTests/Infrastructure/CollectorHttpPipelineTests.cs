@@ -37,6 +37,7 @@ public sealed class CollectorHttpPipelineTests : IDisposable
         var page = await Pages.FetchAsync(new Uri("https://news.example/old"), Ct);
 
         Assert.Equal("página", page.Html);
+        Assert.Equal(new Uri("https://news.example/new"), page.FinalUrl);
         Assert.Equal(
             ["https://news.example/robots.txt", "https://news.example/old", "https://news.example/new"],
             _network.Requested);

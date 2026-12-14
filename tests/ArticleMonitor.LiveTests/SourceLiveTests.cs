@@ -99,6 +99,8 @@ public abstract class SourceLiveTests(
     private IEnumerable<string> Check(IArticleContentExtractor extractor, PageFetchResult page, Uri url)
     {
         if (!page.IsFetched) return [$"{url}: page {page.Status} ({page.Error})"];
+        // The core keeps only the lead of a page redirected off the source.
+        if (!IsOnTheSource(page.FinalUrl.ToString())) return [$"{url}: redirected off the source to {page.FinalUrl}"];
 
         var result = extractor.Extract(page.Html, url);
         if (!result.IsSuccess) return [$"{url}: extraction failed ({result.FailureReason})"];

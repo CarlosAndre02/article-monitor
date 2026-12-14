@@ -52,6 +52,14 @@ public sealed class ArticleIngestor(
             return null;
         }
 
+        // A redirect may lead anywhere (an open redirect on the source, for one): text from another site would be
+        // stored, scored and delivered under the source's name.
+        if (!IsOnSource(page.FinalUrl.ToString(), scope.Module.Definition))
+        {
+            scope.Run.RecordFailure($"{candidate.Url}: redirected off the source to {page.FinalUrl.Host}");
+            return null;
+        }
+
         var reading = contentReader.Read(scope.Module.Extractor, page.Html, pageUrl);
         if (reading.UsedFallback) scope.Run.RecordExtractionFallback();
 
@@ -63,4 +71,7 @@ public sealed class ArticleIngestor(
         CanonicalUrl.TryCreate(declared, out var canonical) && canonical.IsOnAnyHost(definition.AllowedHosts)
             ? canonical
             : listed;
+
+    private static bool IsOnSource(string url, SourceDefinition definition) =>
+        CanonicalUrl.TryCreate(url, out var canonical) && canonical.IsOnAnyHost(definition.AllowedHosts);
 }

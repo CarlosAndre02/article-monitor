@@ -17,7 +17,9 @@ internal sealed class PageFetcher(IHttpClientFactory httpClientFactory, IOptions
             using var response = await client.GetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode) return PageFetchResult.Failed($"HTTP {(int)response.StatusCode}");
 
-            return PageFetchResult.Fetched(await response.Content.ReadAsStringAsync(cancellationToken));
+            // The RedirectHandler hands back the last hop's response, so its request is where the page came from.
+            var finalUrl = response.RequestMessage?.RequestUri ?? url;
+            return PageFetchResult.Fetched(await response.Content.ReadAsStringAsync(cancellationToken), finalUrl);
         }
         catch (RobotsDisallowedException)
         {

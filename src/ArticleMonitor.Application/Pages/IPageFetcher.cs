@@ -17,10 +17,11 @@ public enum PageFetchStatus
 
 public sealed record PageFetchResult
 {
-    private PageFetchResult(PageFetchStatus status, string? html, string? error)
+    private PageFetchResult(PageFetchStatus status, string? html, Uri? finalUrl, string? error)
     {
         Status = status;
         Html = html;
+        FinalUrl = finalUrl;
         Error = error;
     }
 
@@ -28,14 +29,20 @@ public sealed record PageFetchResult
 
     public string? Html { get; }
 
+    /// <summary>Where the page was read from, after the redirects; not always the URL asked for.</summary>
+    public Uri? FinalUrl { get; }
+
     public string? Error { get; }
 
-    [MemberNotNullWhen(true, nameof(Html))]
+    [MemberNotNullWhen(true, nameof(Html), nameof(FinalUrl))]
     public bool IsFetched => Status == PageFetchStatus.Fetched;
 
-    public static PageFetchResult Fetched(string html) => new(PageFetchStatus.Fetched, html, error: null);
+    public static PageFetchResult Fetched(string html, Uri finalUrl) =>
+        new(PageFetchStatus.Fetched, html, finalUrl, error: null);
 
-    public static PageFetchResult Blocked() => new(PageFetchStatus.BlockedByRobots, html: null, error: null);
+    public static PageFetchResult Blocked() =>
+        new(PageFetchStatus.BlockedByRobots, html: null, finalUrl: null, error: null);
 
-    public static PageFetchResult Failed(string error) => new(PageFetchStatus.Failed, html: null, error);
+    public static PageFetchResult Failed(string error) =>
+        new(PageFetchStatus.Failed, html: null, finalUrl: null, error);
 }

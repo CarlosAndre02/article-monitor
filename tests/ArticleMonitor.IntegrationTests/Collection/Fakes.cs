@@ -36,7 +36,7 @@ internal sealed class FakeModule : ISourceModule, IArticleDiscoverer, IArticleCo
 internal sealed class FakePages : IPageFetcher
 {
     public Task<PageFetchResult> FetchAsync(Uri url, CancellationToken cancellationToken) =>
-        Task.FromResult(PageFetchResult.Fetched(ArticleText(url)));
+        Task.FromResult(PageFetchResult.Fetched(ArticleText(url), url));
 
     public static string ArticleText(Uri url) =>
         $"Texto completo da matéria {url.AbsolutePath}. " + new string('x', 250);

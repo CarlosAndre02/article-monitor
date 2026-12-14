@@ -127,6 +127,31 @@ public class CollectSourceTests
     }
 
     [Fact]
+    public async Task Stores_only_the_lead_when_the_page_redirects_off_the_source()
+    {
+        var elsewhere = new Uri(Url("a", "other.example"));
+        _pages.Serve(Url("a"), PageFetchResult.Fetched("text:" + new string('x', 300), elsewhere));
+
+        var run = await CreateUseCase().ExecuteAsync(NewSource(), Module([Listed("a", Now)]), RunTrigger.Scheduled, Ct);
+
+        Assert.Equal(RunStatus.PartiallySucceeded, run.Status);
+        Assert.Equal(1, run.LeadOnly);
+        Assert.Contains("redirected off the source to other.example", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(ContentStatus.LeadOnly, Assert.Single(_articles.Articles).ContentStatus);
+    }
+
+    [Fact]
+    public async Task Keeps_the_text_of_a_page_redirected_within_the_source()
+    {
+        _pages.Serve(Url("a"), PageFetchResult.Fetched("text:" + new string('x', 300), new Uri(Url("a-renamed"))));
+
+        var run = await CreateUseCase().ExecuteAsync(NewSource(), Module([Listed("a", Now)]), RunTrigger.Scheduled, Ct);
+
+        Assert.Equal(RunStatus.Succeeded, run.Status);
+        Assert.Equal(ContentStatus.Full, Assert.Single(_articles.Articles).ContentStatus);
+    }
+
+    [Fact]
     public async Task Stores_only_the_lead_of_pages_blocked_by_robots()
     {
         _pages.Serve(Url("a"), PageFetchResult.Blocked());
@@ -141,7 +166,7 @@ public class CollectSourceTests
     [Fact]
     public async Task Falls_back_to_the_generic_extractor()
     {
-        _pages.Serve(Url("a"), PageFetchResult.Fetched("fallback:" + new string('y', 300)));
+        _pages.Serve(Url("a"), PageFetchResult.Fetched("fallback:" + new string('y', 300), new Uri(Url("a"))));
 
         var run = await CreateUseCase().ExecuteAsync(NewSource(), Module([Listed("a", Now)]), RunTrigger.Scheduled, Ct);
 
@@ -290,7 +315,7 @@ public class CollectSourceTests
         string[] slugs = ["a", "b", "c", "d", "e"];
         foreach (var slug in slugs)
         {
-            _pages.Serve(Url(slug), PageFetchResult.Fetched("fallback:" + new string('y', 300)));
+            _pages.Serve(Url(slug), PageFetchResult.Fetched("fallback:" + new string('y', 300), new Uri(Url(slug))));
         }
 
         var listing = slugs.Select(slug => Listed(slug, Now)).ToList();
