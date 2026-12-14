@@ -30,6 +30,8 @@ ollama pull embeddinggemma
 read -rs KEY && dotnet user-secrets set "ANTHROPIC_API_KEY" "$KEY" --project src/ArticleMonitor.Worker; unset KEY
 # Optional: the Discord webhook of the operations channel, where the worker posts its alerts (docs/discord.md).
 read -rs URL && dotnet user-secrets set "Alerts:DiscordWebhookUrl" "$URL" --project src/ArticleMonitor.Worker; unset URL
+# The Seq API key, with the Ingest permission only, created at http://localhost:5341 (docs/observability.md).
+read -rs KEY && dotnet user-secrets set "OTEL_EXPORTER_OTLP_HEADERS" "X-Seq-ApiKey=$KEY" --project src/ArticleMonitor.Worker; unset KEY
 ```
 
 For the bot, which shares the same user-secrets: invite it to the server with the `bot` and `applications.commands` scopes and the View Channels, Send Messages, Send Messages in Threads and Embed Links permissions (OAuth2 › URL Generator in the Developer Portal; the permissions are for the channels that receive articles), turn on Developer Mode in Discord and copy the server id with a right click on the server.

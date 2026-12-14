@@ -116,7 +116,8 @@ O worker posta os alertas de operação num webhook do canal `#ops`, sem passar 
 
 Os três processos mandam os logs por OTLP quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado. Em `Development`, o `appsettings.Development.json` aponta para o Seq do `compose.yaml` ([observability.md](observability.md)).
 
-- **Endereço:** http://localhost:5341, com ingestão em `/ingest/otlp` (HTTP/protobuf). Não pede API key, por isso só escuta em `127.0.0.1`.
+- **Endereço:** http://localhost:5341, com ingestão em `/ingest/otlp` (HTTP/protobuf). Só escuta em `127.0.0.1`.
+- **Autenticação:** a ingestão exige uma API key com a permissão `Ingest`, enviada pelo header `X-Seq-ApiKey` que `OTEL_EXPORTER_OTLP_HEADERS` configura ([observability.md](observability.md#seq)).
 - **Login:** usuário `admin`. A senha vem de `SEQ_ADMIN_PASSWORD`, lida só com o volume vazio.
 - **Volume:** o Seq guarda tudo até ganhar uma política de retenção, criada na interface dele.
 - **Fora do ar:** os logs que iriam para ele se perdem, e os processos seguem iguais. O console sempre recebe os logs.

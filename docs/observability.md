@@ -36,7 +36,8 @@ O que pede ação chega ao canal `#ops` do Discord, postado pelo worker num webh
 Sobe com o `docker compose up -d`, em `127.0.0.1:5341`.
 
 - **Interface**: http://localhost:5341, usuário `admin`. A senha vem de `SEQ_ADMIN_PASSWORD`, no `.env`, e só é lida quando o volume está vazio. Depois disso, ela é trocada no próprio Seq.
-- **Ingestão**: OTLP por HTTP/protobuf em `/ingest/otlp`. Não pede API key, por isso a porta só escuta em `127.0.0.1`.
+- **Ingestão**: OTLP por HTTP/protobuf em `/ingest/otlp`, só com API key. Sem ela, qualquer processo da máquina poderia gravar ou forjar logs. A key tem só a permissão `Ingest` e vai no header `X-Seq-ApiKey`, configurado em `OTEL_EXPORTER_OTLP_HEADERS` (`X-Seq-ApiKey=<key>`). É um segredo: user-secrets, compartilhados pelos três processos, ou variável de ambiente. Sem a key, os logs não chegam ao Seq e os processos seguem iguais.
+- **Exigência da key**: o `compose.yaml` liga `SEQ_FIRSTRUN_REQUIREAUTHENTICATIONFORHTTPINGESTION`, lida só com o volume vazio. Num volume que já existia, ela é ligada nas configurações do próprio Seq.
 - **Retenção**: o Seq guarda tudo até que uma política de retenção seja criada nas configurações dele. Sem ela, o volume cresce sem limite.
 
 Consultas úteis, combinadas com o filtro de nível da interface:
