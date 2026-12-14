@@ -203,17 +203,20 @@ dotnet stryker --test-runner mtp --project ArticleMonitor.Domain.csproj --output
 | `EmbeddingGenerationTests` | Artigo com título e sem lead e palavra sem descrição embutidos e gravados; só palavras `Ready` sem embedding do modelo; lotes em ordem e dentro do assentamento; log com o tempo de cada lote e de cada palavra; falha do modelo que não grava nada, registra o motivo e não pula nada; gravação descartada por corrida |
 | `EmbeddingPromptTests` | Formato do texto do artigo e da palavra para o embeddinggemma, com o título no lugar do lead ausente |
 | `OllamaTextEmbedderTests` | Vetores cortados em 256 dimensões, na ordem pedida; quantidade errada, vetor curto, NaN ou zero como resposta inválida; servidor fora, modelo recusado, timeout próprio e do cliente HTTP, cada um com seu motivo; parada de quem chama não é falha |
-| `CollectionRunTests` | Ciclo de vida da execução: status final, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes, conteúdo degradado julgado só no `Finish` pelo limite da regra, e quando a execução precisa de atenção |
+| `CollectionRunTests` | Ciclo de vida da execução: status final, duração só depois de fechada, contadores, resumo de erros truncado, impossibilidade de fechar duas vezes, conteúdo degradado julgado só no `Finish` pelo limite da regra, e quando a execução precisa de atenção |
 | `CollectionScheduleTests` | Próximo e último horário, fuso configurado, virada de dia, execução iniciada exatamente no horário, e vários horários perdidos resultando em uma só coleta |
 | `RetentionPolicyTests` | Os três cortes somando as folgas depois da janela, folgas zeradas e recusa de janela, folga ou limiar fora da faixa |
 | `ArticleRetentionTests` | Cortes da política passados ao repositório; só os artigos que todas as palavras `Ready` pontuaram são julgados, e uma palavra com regra antiga segura todos; lotes até um vir incompleto; compactação só depois de expirar |
 | `RetentionWorkerTests` | Passada ao iniciar e uma por dia, nova tentativa na verificação seguinte, um alerta na 3ª falha seguida, contagem zerada por um sucesso e parada sem erro |
+| `DatabaseSizeWorkerTests` | Espaço alocado e usado dos arquivos de dados e de log gravados na métrica com as tags; leitura que falha registra um Warning e não grava medida |
 | `DiscoveryStopPolicyTests` | Limite de data, sequência de conhecidos (só os cobertos por execuções concluídas), teto de itens, artigos sem data e detecção de possível lacuna |
 | `ArticleContentReaderTests` | Ordem dos extratores: módulo, fallback genérico e falha, incluindo extrator que lança exceção, e aviso de extração lenta |
-| `CollectSourceTests` | Caso de uso completo com fakes: escopo de log com fonte e execução, duplicatas entre feeds, links de outro host, página com erro, página redirecionada para fora da fonte, robots, falha de um feed, execução interrompida, erro inesperado, fim da leitura da listagem ao parar, coleta do que uma execução não concluída deixou para trás, preservação da marca d'água e emissão do alerta de conteúdo degradado; um alerta de operação por execução com falha, lacuna ou conteúdo degradado, nenhum em sucesso ou interrupção |
+| `CollectSourceTests` | Caso de uso completo com fakes: escopo de log com fonte e execução, duração no log de fim, duplicatas entre feeds, links de outro host, página com erro, página redirecionada para fora da fonte, robots, falha de um feed, execução interrompida, erro inesperado, fim da leitura da listagem ao parar, coleta do que uma execução não concluída deixou para trás, preservação da marca d'água e emissão do alerta de conteúdo degradado; um alerta de operação por execução com falha, lacuna ou conteúdo degradado, nenhum em sucesso ou interrupção |
 | `CollectorHttpPipelineTests` | Pipeline HTTP real, só com a rede trocada por um stub: redirecionamento passando de novo pelo pipeline (incluindo o robots.txt do destino) e informando a URL final, recusa de HTTP simples, limite de saltos, limite de tamanho da página de artigo e circuit breaker separado por host |
 | `PublicNetworkConnectorTests` | Faixas de endereço recusadas (loopback, redes privadas, link-local, metadados de nuvem, IPv6 local, prefixos IPv6 que embutem IPv4) e nenhuma conexão com a própria máquina |
 | `RobotsTxtPolicyTests` | Interpretação do `robots.txt`: regra mais longa vence, `Allow` vence empate, grupos por user-agent e comentários |
+| `PersistenceRegistrationTests` | O retry do banco (`ExecutionStrategyRetrying`) sai como Warning, para passar pelo filtro do EF Core |
+| `TelemetryTests` | Nas duas cópias (Infrastructure e Bot): métricas exportadas quando há coletor configurado, e nenhuma sem ele |
 | `CollectionSchedulerTests` | Recuperação ao iniciar, espera pelo próximo horário, máquina suspensa e nova tentativa quando o banco não está pronto |
 | `ArticlesCommandTests` | Comando `articles`: limites de N, saída com link e texto, e remoção de sequências de escape e controles bidi vindos das fontes |
 | `ScoreCommandTests` | Comando `score`: argumentos e parâmetros de configuração, cabeçalho com a regra, relevância com as partes e explicação por campo, ordem da maior relevância, marca dos não gravados e remoção de escapes e controles bidi do título |
@@ -287,13 +290,13 @@ Usa a composição real da aplicação no SQL Server 2025. Um único container s
 
 Há uma pasta por composição testada, cada uma com o host que a sobe:
 
-- **`Collection/`**: a composição do worker (`TestApplication`). Só a fonte, as páginas e o relógio são falsos (`Fakes.cs`).
+- **`Collection/`**: a composição do worker (`TestApplication`). Só a fonte, as páginas e o relógio são falsos (`Fakes.cs`), e os logs ficam gravados para os testes conferirem.
 - **`Api/`**: o `Program.cs` real da API, em memória (`TestApi`).
 
 | Classe | O que protege |
 | --- | --- |
 | `ArticleRepositoryTests` | Busca de artigos existentes por hash, inserções concorrentes do mesmo artigo, texto íntegro após a compressão Brotli e listagem dos últimos artigos gravados |
-| `CollectionCycleTests` | Registro único dos módulos, nome do módulo copiado para a fonte, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário e segundo ciclo sem novos artigos |
+| `CollectionCycleTests` | Registro único dos módulos, nome do módulo copiado para a fonte, execuções presas viram `Interrupted`, ciclo de recuperação completo, fonte desativada, nenhuma coleta antes do próximo horário segundo ciclo sem novos artigos e log de fim do ciclo com as fontes coletadas |
 | `KeywordApiTests` | A API real em memória (`WebApplicationFactory`): cadastro pendente com `Location`, `409` para a mesma palavra sem caixa e acento (inclusive em cadastros concorrentes), `400` com o campo inválido, paginação até a última página, remoção e novo cadastro, e `401` sem a chave certa |
 | `SearchApiTests` | Busca em ordem do mais recente, com o limiar pedido ou o padrão da configuração; resultado com artigo, partes, termos e trecho; páginas sem repetir nem pular; só os artigos da palavra; `404`, `409` para palavra sem nuvem, `400` com o parâmetro e `401` sem a chave. Busca de palavras pelo começo, sem acento e caixa, com `%` e `_` como texto |
 | `ChannelApiTests` | Ligação com o limiar padrão, `404` para palavra inexistente e `400` com o campo; resumo que espera o score chegar à ligação, com os 10 mais relevantes até ela e listado mesmo vazio; novos a partir do limiar, do mais antigo, até serem confirmados; `409` para entrega fora de hora, de outro canal ou repetida, e para posição que volta; pausa sem entregas até ligar de novo; ligar no mesmo canal mantém o enviado, em outro recomeça; desligar e remover a palavra param as entregas; canal na listagem das palavras; `401` sem a chave |
@@ -302,6 +305,7 @@ Há uma pasta por composição testada, cada uma com o host que a sobe:
 | `ScoreRepositoryTests` | Scores gravados com as partes, o cursor e a explicação em JSON, leitura dos artigos não expirados por `Id` com o embedding do modelo da regra, só palavras `Ready`, cascade ao remover a palavra ou o artigo, reinício que apaga só os scores da palavra, lote descartado com a palavra removida e CHECK do piso |
 | `RetentionRepositoryTests` | Expiração do não relevante depois da janela e do relevante depois da folga, sem texto e sem embedding, com título e scores mantidos; limite de `Id` julgado; lote que nunca expira o mesmo artigo duas vezes; remoção só dos expirados antes do corte, com os scores; `REORGANIZE` com o usuário da aplicação; CHECK que recusa um expirado com texto |
 | `EmbeddingRepositoryTests` | Ida e volta do `vector(256)` da palavra e do artigo, palavras e artigos a embutir por modelo, expiração e último embutido, embedding de outro modelo substituído, lote descartado com um artigo removido, `RowVersion` da palavra e cascade ao remover o artigo |
+| `OperationsQueriesTests` | Tamanho do banco lido dos metadados do SQL Server: arquivos de dados e de log, com o usado dentro do alocado |
 
 O `KeywordApiTests` roda sobre o `TestServer`, que não aplica os limites do Kestrel. O `413` de corpo grande é conferido manualmente, com a API rodando ([README](../README.md#how-to-run)).
 

@@ -65,6 +65,7 @@ builder.Services.AddHostedService<TermCloudWorker>();
 builder.Services.AddHostedService<EmbeddingWorker>();
 builder.Services.AddHostedService<ScoringWorker>();
 builder.Services.AddHostedService<RetentionWorker>();
+builder.Services.AddHostedService<DatabaseSizeWorker>();
 
 await builder.Build().RunAsync();
 return 0;

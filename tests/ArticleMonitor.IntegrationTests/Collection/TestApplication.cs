@@ -9,6 +9,7 @@ using ArticleMonitor.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ArticleMonitor.IntegrationTests.Collection;
@@ -23,16 +24,19 @@ internal sealed class TestApplication : IAsyncDisposable
 
     private readonly ServiceProvider _services;
 
-    private TestApplication(ServiceProvider services, FakeTimeProvider clock, FakeModule module)
+    private TestApplication(ServiceProvider services, FakeTimeProvider clock, FakeModule module, RecordedLogs logs)
     {
         _services = services;
         Clock = clock;
         Module = module;
+        Logs = logs;
     }
 
     public FakeTimeProvider Clock { get; }
 
     public FakeModule Module { get; }
+
+    public RecordedLogs Logs { get; }
 
     public ICollectionCycle Cycle => _services.GetRequiredService<ICollectionCycle>();
 
@@ -51,9 +55,10 @@ internal sealed class TestApplication : IAsyncDisposable
 
         var clock = new FakeTimeProvider(Start);
         var module = new FakeModule();
+        var logs = new RecordedLogs();
         var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
-            .AddLogging()
+            .AddLogging(logging => logging.AddProvider(logs))
             .AddSingleton<TimeProvider>(clock)
             .AddCollection()
             .AddInfrastructure(configuration)
@@ -63,7 +68,7 @@ internal sealed class TestApplication : IAsyncDisposable
             .AddSingleton<IFallbackContentExtractor, NoFallback>()
             .BuildServiceProvider(validateScopes: true);
 
-        var app = new TestApplication(services, clock, module);
+        var app = new TestApplication(services, clock, module, logs);
         await app.WithDbAsync(db => db.Database.MigrateAsync(cancellationToken));
         return app;
     }

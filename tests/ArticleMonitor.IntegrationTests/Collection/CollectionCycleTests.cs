@@ -82,6 +82,18 @@ public class CollectionCycleTests(SqlServerFixture sql)
     }
 
     [Fact]
+    public async Task Logs_the_end_of_the_cycle_with_the_sources_collected()
+    {
+        await using var app = await TestApplication.StartAsync(sql, Ct);
+        app.Module.Listing = Listing("a");
+        await app.Cycle.PrepareAsync(Ct);
+
+        await app.Cycle.RunDueAsync(RunTrigger.CatchUp, Ct);
+
+        Assert.Contains("CatchUp collection cycle finished: 1 sources in 00:00:00", app.Logs.Messages);
+    }
+
+    [Fact]
     public async Task A_source_is_not_collected_again_before_the_next_scheduled_time()
     {
         await using var app = await TestApplication.StartAsync(sql, Ct);

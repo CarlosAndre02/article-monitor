@@ -6,6 +6,9 @@ namespace ArticleMonitor.Application.Operations;
 public interface IOperationsQueries
 {
     Task<OperationsStatus> GetStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>Space of the database's data and log files, read from the server's metadata.</summary>
+    Task<IReadOnlyList<DatabaseFileSize>> GetDatabaseSizeAsync(CancellationToken cancellationToken);
 }
 
 /// <param name="Sources">Every source registered, by key.</param>
@@ -31,3 +34,13 @@ public sealed record RunSummary(
     bool DegradedContent);
 
 public sealed record KeywordCounts(int Ready, int Pending, int Failed);
+
+public enum DatabaseFileKind
+{
+    Data,
+    Log,
+}
+
+/// <param name="AllocatedBytes">What the files take on disk: it does not shrink when rows are deleted.</param>
+/// <param name="UsedBytes">What the data or the log takes inside the files.</param>
+public sealed record DatabaseFileSize(DatabaseFileKind Kind, long AllocatedBytes, long UsedBytes);

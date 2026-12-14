@@ -20,6 +20,17 @@ public class CollectionRunTests
     }
 
     [Fact]
+    public void Has_a_duration_only_once_closed()
+    {
+        var run = CollectionRun.Start(1, RunTrigger.Scheduled, StartedAt);
+        Assert.Null(run.Duration);
+
+        run.Interrupt(FinishedAt);
+
+        Assert.Equal(TimeSpan.FromMinutes(3), run.Duration);
+    }
+
+    [Fact]
     public void Succeeds_without_failures()
     {
         var run = CollectionRun.Start(1, RunTrigger.Scheduled, StartedAt);

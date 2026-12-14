@@ -62,7 +62,15 @@ public sealed partial class CollectSource(
         }
 
         await unitOfWork.SaveChangesAsync(CancellationToken.None);
-        LogRunFinished(logger, source.Key.Value, run.Status, run.StopReason, run.Added, run.Duplicates, run.Failures);
+        LogRunFinished(
+            logger,
+            source.Key.Value,
+            run.Status,
+            run.StopReason,
+            run.Added,
+            run.Duplicates,
+            run.Failures,
+            run.Duration);
         if (run.DegradedContent)
             LogContentDegraded(logger, source.Key.Value, run.ExtractionFallbacks, run.LeadOnly, run.Added);
 
@@ -99,7 +107,7 @@ public sealed partial class CollectSource(
     [LoggerMessage(
         Level = LogLevel.Information,
         Message = "Collection of {Source} finished as {Status} ({StopReason}): {Added} added, "
-            + "{Duplicates} duplicates, {Failures} failures")]
+            + "{Duplicates} duplicates, {Failures} failures, in {Elapsed}")]
     private static partial void LogRunFinished(
         ILogger logger,
         string source,
@@ -107,5 +115,6 @@ public sealed partial class CollectSource(
         StopReason? stopReason,
         int added,
         int duplicates,
-        int failures);
+        int failures,
+        TimeSpan? elapsed);
 }

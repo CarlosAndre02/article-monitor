@@ -6,11 +6,34 @@ namespace ArticleMonitor.Infrastructure.Persistence.Queries;
 
 internal sealed class OperationsQueries(ArticleMonitorDbContext db) : IOperationsQueries
 {
+    private const long PageBytes = 8 * 1024;
+
+    private const string LogFileType = "LOG";
+
     public async Task<OperationsStatus> GetStatusAsync(CancellationToken cancellationToken) =>
         new(
             await ListSourcesAsync(cancellationToken),
             await CountKeywordsAsync(cancellationToken),
             await CountArticlesAwaitingEmbeddingAsync(cancellationToken));
+
+    // SQL Server counts file space in 8 KB pages. Only data (ROWS) and log files exist in this database.
+    public async Task<IReadOnlyList<DatabaseFileSize>> GetDatabaseSizeAsync(CancellationToken cancellationToken)
+    {
+        var rows = await db.Database.SqlQuery<FileSpaceRow>($"""
+                SELECT type_desc AS Type,
+                       SUM(CAST(size AS bigint)) AS AllocatedPages,
+                       SUM(CAST(FILEPROPERTY(name, 'SpaceUsed') AS bigint)) AS UsedPages
+                FROM sys.database_files
+                WHERE type_desc IN ('ROWS', 'LOG')
+                GROUP BY type_desc
+                """)
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(row => new DatabaseFileSize(
+            row.Type == LogFileType ? DatabaseFileKind.Log : DatabaseFileKind.Data,
+            row.AllocatedPages * PageBytes,
+            row.UsedPages * PageBytes))];
+    }
 
     // A handful of sources, each with a TOP 1 seek on the (SourceId, StartedAt) index of the runs.
     private async Task<IReadOnlyList<SourceStatus>> ListSourcesAsync(CancellationToken cancellationToken)
@@ -63,5 +86,14 @@ internal sealed class OperationsQueries(ArticleMonitorDbContext db) : IOperation
             embedding => (long?)embedding.ArticleId, cancellationToken) ?? 0;
 
         return await db.Articles.CountAsync(article => article.Id > newestEmbedded, cancellationToken);
+    }
+
+    private sealed class FileSpaceRow
+    {
+        public required string Type { get; init; }
+
+        public long AllocatedPages { get; init; }
+
+        public long UsedPages { get; init; }
     }
 }

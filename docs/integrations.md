@@ -10,7 +10,7 @@ Os serviços externos com que o article-monitor conversa: o que cada um faz no s
 | [Ollama](#ollama) | Embeddings da relevância; LLM local alternativo | Worker | OllamaSharp + `Microsoft.Extensions.AI` | Sim, para o score |
 | [Discord (bot)](#discord-bot) | Comandos e entrega aos canais | Bot | Discord.Net | Sim, para usar pelo Discord |
 | [Discord (webhook)](#discord-webhook) | Alertas no `#ops` | Worker | `HttpClient` | Não |
-| [Seq (OTLP)](#seq-otlp) | Logs estruturados | Worker, API, Bot | OpenTelemetry | Não |
+| [Seq (OTLP)](#seq-otlp) | Logs estruturados e métricas | Worker, API, Bot | OpenTelemetry | Não |
 
 O bot não acessa o banco nem os serviços do worker: ele só fala com o Discord e com a API ([ADR 0013](adr/0013-bot-discord-net-e-contracts.md)).
 
@@ -114,12 +114,12 @@ O worker posta os alertas de operação num webhook do canal `#ops`, sem passar 
 
 ## Seq (OTLP)
 
-Os três processos mandam os logs por OTLP quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado. Em `Development`, o `appsettings.Development.json` aponta para o Seq do `compose.yaml` ([observability.md](observability.md)).
+Os três processos mandam os logs e as métricas por OTLP quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado. Em `Development`, o `appsettings.Development.json` aponta para o Seq do `compose.yaml` ([observability.md](observability.md)).
 
 - **Endereço:** http://localhost:5341, com ingestão em `/ingest/otlp` (HTTP/protobuf). Só escuta em `127.0.0.1`.
 - **Autenticação:** a ingestão exige uma API key com a permissão `Ingest`, enviada pelo header `X-Seq-ApiKey` que `OTEL_EXPORTER_OTLP_HEADERS` configura ([observability.md](observability.md#seq)).
 - **Login:** usuário `admin`. A senha vem de `SEQ_ADMIN_PASSWORD`, lida só com o volume vazio.
 - **Volume:** o Seq guarda tudo até ganhar uma política de retenção, criada na interface dele.
-- **Fora do ar:** os logs que iriam para ele se perdem, e os processos seguem iguais. O console sempre recebe os logs.
+- **Fora do ar:** os logs e as métricas que iriam para ele se perdem, e os processos seguem iguais. O console sempre recebe os logs.
 
 O OTLP é um padrão: trocar o Seq por outro coletor muda só o endpoint.

@@ -56,8 +56,12 @@ public sealed partial class CollectionCycle(
             MaxDegreeOfParallelism = options.Value.MaxConcurrentSources,
             CancellationToken = cancellationToken,
         };
+        var started = clock.GetTimestamp();
         await Parallel.ForEachAsync(
             dueSourceIds, parallel, (sourceId, token) => CollectAsync(sourceId, trigger, token));
+
+        // The sources run in parallel: this is the time until the slowest one finished.
+        LogCycleFinished(logger, trigger, dueSourceIds.Count, clock.GetElapsedTime(started));
     }
 
     private async Task<int> InterruptStaleRunsAsync(ICollectionRunRepository runs, CancellationToken cancellationToken)
@@ -131,6 +135,10 @@ public sealed partial class CollectionCycle(
         Level = LogLevel.Information,
         Message = "Collection prepared: {Interrupted} stale runs interrupted, {Registered} sources registered")]
     private static partial void LogPrepared(ILogger logger, int interrupted, int registered);
+
+    [LoggerMessage(
+        Level = LogLevel.Information, Message = "{Trigger} collection cycle finished: {Sources} sources in {Elapsed}")]
+    private static partial void LogCycleFinished(ILogger logger, RunTrigger trigger, int sources, TimeSpan elapsed);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No source is due for collection")]
     private static partial void LogNothingDue(ILogger logger);

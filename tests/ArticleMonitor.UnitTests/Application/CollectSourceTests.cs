@@ -341,6 +341,19 @@ public class CollectSourceTests
     }
 
     [Fact]
+    public async Task Logs_how_long_the_run_took()
+    {
+        _pages.OnFetch = _ => _clock.Advance(TimeSpan.FromSeconds(42));
+
+        await CreateUseCase().ExecuteAsync(NewSource(), Module([Listed("a", Now)]), RunTrigger.Scheduled, Ct);
+
+        Assert.Contains(
+            _logger.Entries,
+            entry => entry.Message.StartsWith("Collection of fake finished", StringComparison.Ordinal)
+                && entry.Message.EndsWith("in 00:00:42", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Does_not_warn_when_the_source_extractor_reads_the_articles()
     {
         var listing = new[] { "a", "b", "c", "d", "e" }.Select(slug => Listed(slug, Now)).ToList();

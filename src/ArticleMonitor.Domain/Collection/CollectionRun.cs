@@ -32,6 +32,9 @@ public sealed class CollectionRun
 
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>Null while the run is going.</summary>
+    public TimeSpan? Duration => FinishedAt - StartedAt;
+
     public RunStatus Status { get; private set; }
 
     public StopReason? StopReason { get; private set; }

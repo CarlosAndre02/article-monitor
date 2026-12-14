@@ -16,10 +16,12 @@ using ArticleMonitor.Infrastructure.Persistence;
 using ArticleMonitor.Infrastructure.Persistence.Queries;
 using ArticleMonitor.Infrastructure.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ArticleMonitor.Infrastructure;
@@ -47,8 +49,10 @@ public static class DependencyInjection
                 $"Connection string '{ConnectionStringName}' is missing. Set it with user-secrets "
                 + $"or the ConnectionStrings__{ConnectionStringName} environment variable.");
 
-        services.AddDbContext<ArticleMonitorDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+        services.AddDbContext<ArticleMonitorDbContext>(options => options
+            .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure())
+            // A retry that recovers is still a database outage; at its default level the Warning filter hides it.
+            .ConfigureWarnings(warnings => warnings.Log((CoreEventId.ExecutionStrategyRetrying, LogLevel.Warning))));
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ArticleMonitorDbContext>());
         services.AddScoped<ISourceRepository, SourceRepository>();

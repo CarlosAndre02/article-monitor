@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using ArticleMonitor.Application.Discovery;
 using ArticleMonitor.Application.Extraction;
 using ArticleMonitor.Application.Pages;
 using ArticleMonitor.Application.Sources;
 using ArticleMonitor.Domain.Sources;
+using Microsoft.Extensions.Logging;
 
 namespace ArticleMonitor.IntegrationTests.Collection;
 
@@ -45,4 +47,33 @@ internal sealed class FakePages : IPageFetcher
 internal sealed class NoFallback : IFallbackContentExtractor
 {
     public ExtractionResult Extract(string html, Uri pageUrl) => ExtractionResult.Failed("No fallback in tests.");
+}
+
+/// <summary>The messages logged by any class of the application, kept to be asserted.</summary>
+internal sealed class RecordedLogs : ILoggerProvider
+{
+    private readonly ConcurrentQueue<string> _messages = new();
+
+    public IReadOnlyCollection<string> Messages => _messages;
+
+    public ILogger CreateLogger(string categoryName) => new Logger(_messages);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(ConcurrentQueue<string> messages) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            messages.Enqueue(formatter(state, exception));
+    }
 }
