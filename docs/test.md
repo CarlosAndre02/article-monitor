@@ -277,7 +277,7 @@ Cada pasta (`BbcBrasil/`, `BrasilDeFato/`, `AgenciaPublica/`, `MeioBit/`, `Manua
 
 | Classe | O que protege |
 | --- | --- |
-| `BbcBrasilDiscoveryTests` | Só as páginas do serviço brasileiro (`/portuguese/`) entram; o encurtador `bbc.in` e os outros serviços de idioma ficam de fora |
+| `BbcBrasilDiscoveryTests` | Só as páginas do serviço brasileiro (`/portuguese/`) entram; o encurtador `bbc.in`, os outros serviços de idioma e as páginas de vídeo (`/portuguese/watch/`) ficam de fora |
 | `BbcBrasilArticleExtractorTests` | Parágrafos e intertítulos em ordem, sem byline, crédito e legenda de foto, blocos laterais nem a equipe de produção; URL canônica; falha em layout desconhecido |
 | `AgenciaPublicaDiscoveryTests` | Episódios de podcast deixados de fora |
 | `InfoMoneyArticleExtractorTests` | Parágrafos, intertítulos, listas e citações em ordem, sem anúncio, chamadas de newsletter e do planner, "Leia também" nem item de lista que é só link para outra matéria; URL canônica; falha em layout desconhecido |

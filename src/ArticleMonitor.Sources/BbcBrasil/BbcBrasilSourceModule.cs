@@ -24,7 +24,14 @@ public sealed class BbcBrasilSourceModule(IHttpClientFactory httpClientFactory) 
     public IArticleContentExtractor Extractor { get; } = new BbcBrasilArticleExtractor();
 
     // www.bbc.com hosts every BBC language service: only the Brazilian service's pages belong to this source.
+    private const string ServicePath = "/portuguese/";
+
+    // Video pages are a player and a short description, without the article body the extractor reads: each one fell
+    // back to the generic extractor and counted toward the degraded content alert.
+    private const string VideoPath = "/portuguese/watch/";
+
     private static bool IsArticle(DiscoveredArticle item) =>
         !Uri.TryCreate(item.Url, UriKind.Absolute, out var url)
-        || url.AbsolutePath.StartsWith("/portuguese/", StringComparison.Ordinal);
+        || (url.AbsolutePath.StartsWith(ServicePath, StringComparison.Ordinal)
+            && !url.AbsolutePath.StartsWith(VideoPath, StringComparison.Ordinal));
 }

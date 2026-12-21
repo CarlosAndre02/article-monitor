@@ -11,8 +11,16 @@ public class BbcBrasilDiscoveryTests : RssSourceDiscoveryTests
     {
         var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
 
-        // 5 items: the URL shortener and the other language service are left out.
+        // 6 items: the URL shortener, the other language service and the video page are left out.
         Assert.Equal(3, articles.Count);
+    }
+
+    [Fact]
+    public async Task Leaves_out_video_pages()
+    {
+        var articles = await DiscoverAllAsync(ServedFixtures(), new DiscoveryContext(previousState: null));
+
+        Assert.DoesNotContain(articles, article => article.Url.Contains("/watch/", StringComparison.Ordinal));
     }
 
     [Fact]

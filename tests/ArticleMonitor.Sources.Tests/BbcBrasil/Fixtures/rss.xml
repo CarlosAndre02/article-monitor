@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Synthetic fixture with the structure of the BBC News Brasil RSS feed (own text, no BBC content).
-     Links carry the at_* tracking parameters, as on the real feed; one item points to a URL shortener and one to
-     another BBC language service, and both must be left out. Items are not in date order, as on the real feed. -->
+     Links carry the at_* tracking parameters, as on the real feed; one item points to a URL shortener, one to
+     another BBC language service and one to a video page (/portuguese/watch/), and all three must be left out.
+     Items are not in date order, as on the real feed. -->
 <rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title><![CDATA[BBC Brasil]]></title>
@@ -37,6 +38,14 @@
       <link>https://www.bbc.com/mundo/articles/cficticia03?at_medium=RSS&amp;at_campaign=rss</link>
       <guid isPermaLink="false">https://www.bbc.com/mundo/articles/cficticia03#0</guid>
       <pubDate>Mon, 09 Nov 2026 07:00:00 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
+    </item>
+    <item>
+      <title><![CDATA[Vídeo fictício: um dia na capital]]></title>
+      <description><![CDATA[Resumo fictício do vídeo.]]></description>
+      <link>https://www.bbc.com/portuguese/watch/cficticia05?at_medium=RSS&amp;at_campaign=rss</link>
+      <guid isPermaLink="false">https://www.bbc.com/portuguese/watch/cficticia05#0</guid>
+      <pubDate>Tue, 10 Nov 2026 18:00:00 GMT</pubDate>
       <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/exemplo.png"/>
     </item>
     <item>
