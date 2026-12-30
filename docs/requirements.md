@@ -148,5 +148,5 @@ Critérios de aceite:
 
 Cada uma vira um [ADR](adr/README.md) quando for decidida.
 
-- Hospedagem (VPS, servidor local, Docker).
+- Destino dos logs e das métricas no ambiente da Azure ([ADR 0017](adr/0017-ambiente-azure-container-apps.md)).
 - Fontes e feeds além do G1.
