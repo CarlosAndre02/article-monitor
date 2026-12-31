@@ -1,0 +1,19 @@
+# Installed by deploy.sh; edit the copy in deploy/systemd and rerun it.
+[Unit]
+Description=article-monitor worker
+
+[Service]
+WorkingDirectory=%h/.local/share/article-monitor/worker
+ExecStart=%h/.local/share/article-monitor/worker/ArticleMonitor.Worker
+# The apphost only looks for the runtime in the system folders, and this SDK lives in the home folder.
+Environment=DOTNET_ROOT=%h/.dotnet
+EnvironmentFile=%h/.config/article-monitor/common.env
+EnvironmentFile=%h/.config/article-monitor/secrets.env
+# The process never ends on its own, so any exit is a failure. It also covers SQL Server still starting in Docker,
+# which a user unit cannot be ordered after.
+Restart=always
+RestartSec=15
+Nice=10
+
+[Install]
+WantedBy=default.target
