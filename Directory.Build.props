@@ -7,5 +7,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Base of the images from dotnet publish -t:PublishContainer: chiseled (no shell, non-root), and "extra" for the
+         ICU that globalization needs and the tzdata the collection schedule's time zone needs. -->
+    <ContainerFamily>noble-chiseled-extra</ContainerFamily>
   </PropertyGroup>
 </Project>

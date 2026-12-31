@@ -162,6 +162,22 @@ In Development the logs also go to Seq, at http://localhost:5341. Every log of a
 
 ## How to deploy
 
+### Local services
+
+The three processes run on the local machine as systemd user services, published by `deploy/systemd/deploy.sh`. Installing, updating and operating them: [deploy/systemd/README.md](deploy/systemd/README.md).
+
+### Container images
+
+Each process becomes an image through the SDK, without a Dockerfile: `article-monitor-worker`, `article-monitor-api` and `article-monitor-bot`, on the chiseled .NET base (no shell, non-root, with the ICU and the time zones the schedule needs). Without a registry, they go to the local Docker.
+
+```bash
+for project in Worker Api Bot; do
+  dotnet publish "src/ArticleMonitor.$project" -c Release -t:PublishContainer
+done
+```
+
+The images carry no configuration of their own: they run in `Production`, and the connection string, the keys and the endpoints come from environment variables, as in the systemd services. The API listens on port 8080 (`ASPNETCORE_HTTP_PORTS`). The worker's commands run the same way, e.g. `docker run --rm --network host --env-file <file> article-monitor-worker articles 1`.
+
 ## Architecture
 
 Clean Architecture: inner layers define contracts, outer layers implement them.

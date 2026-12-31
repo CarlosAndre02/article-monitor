@@ -3,6 +3,7 @@
   <PropertyGroup>
     <!-- Same as the Worker: in development, the connection string is set once for both. -->
     <UserSecretsId>ca8fc6ed-41ef-406c-aa5d-a069f6ee611c</UserSecretsId>
+    <ContainerRepository>article-monitor-api</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>
