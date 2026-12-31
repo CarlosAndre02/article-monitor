@@ -27,6 +27,7 @@ Ligado só durante as sessões de teste, o banco cabe na cota, e os contêineres
   - Só autenticação pelo Entra ID: os apps entram com managed identity, e a autenticação do SQL fica desligada.
   - O acesso público fica restrito aos serviços da Azure, sem private endpoint.
 - **Segredos no Key Vault:** token do Discord, chave da API, chave da Anthropic e URL do webhook. Os apps os leem com managed identity e os recebem como variáveis de ambiente, como no systemd.
+- **Logs no Application Insights, pelo agente OpenTelemetry gerenciado do Container Apps.** O ambiente injeta o endpoint do agente, e os processos continuam exportando por OTLP, sem mudar o código. As métricas da aplicação ficam sem destino na Azure, porque o Application Insights não as aceita por esse caminho.
 
 ## Alternativas consideradas
 
@@ -34,6 +35,8 @@ Ligado só durante as sessões de teste, o banco cabe na cota, e os contêineres
 - **Worker em Container Apps Jobs, para caber na cota ligado 24 h:** só o worker caberia. O bot estouraria a cota sozinho, a entrega aos canais seguiria impedindo o banco de pausar, e os serviços do worker teriam de virar execuções encadeadas, com a nuvem de termos disparada sob demanda.
 - **App Service:** o *Always On*, que o bot exige, só existe em plano pago, e o plano é cobrado enquanto existe, com os apps parados ou não.
 - **SQL Server Express num contêiner:** manteria o mesmo motor do desenvolvimento, mas pede 2 GB sempre que ligado e disco persistente, que no Container Apps é o Azure Files, por rede.
+- **Seq como mais um container app:** igual ao local e com as métricas. Mas precisa de disco persistente e de ~1 GB a mais enquanto ligado, e não ensina nada da Azure.
+- **Exportador do Azure Monitor no código:** levaria logs e métricas ao Application Insights, ao custo de uma dependência nova e de um caminho de exportação só para a Azure.
 
 ## Consequências
 
@@ -45,5 +48,6 @@ Ligado só durante as sessões de teste, o banco cabe na cota, e os contêineres
 - **O motor do banco difere do dos testes,** que rodam contra o SQL Server 2025 em contêiner. Uma migration incompatível com o Azure SQL só aparece no deploy.
 - **O verificador externo de worker parado ([R9](../requirements.md#r9-operação)) não se aplica:** parar o ambiente é o normal.
 - **Um deploy cria uma revisão nova antes de desativar a antiga.** No worker e no bot, que não podem ter duas instâncias, o deploy para a antiga antes de subir a nova ([ADR 0019](0019-ci-cd-github-actions.md)).
-- **O destino da observabilidade na Azure fica em aberto** ([requirements.md](../requirements.md#decisões-em-aberto)). O agente OpenTelemetry gerenciado do Container Apps manda logs e traces ao Application Insights, mas não métricas, e o Seq exigiria disco persistente.
+- **Na Azure, o que as métricas da aplicação mostravam vem das métricas da plataforma:** CPU e memória por réplica, do Container Apps, e espaço usado, do Azure SQL. Ficam sem equivalente as chamadas HTTP por host, os eventos do Polly e o GC, que seguem visíveis no Seq local.
+- **O agente gerenciado só aceita OTLP por gRPC,** então o `OTEL_EXPORTER_OTLP_PROTOCOL` da Azure é `grpc`, e não o `http/protobuf` do Seq. O agente ainda está em preview.
 - **Um orçamento com alerta no Cost Management** é o aviso de que o ambiente ficou ligado além do previsto.

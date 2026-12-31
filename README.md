@@ -178,6 +178,10 @@ done
 
 The images carry no configuration of their own: they run in `Production`, and the connection string, the keys and the endpoints come from environment variables, as in the systemd services. The API listens on port 8080 (`ASPNETCORE_HTTP_PORTS`). The worker's commands run the same way, e.g. `docker run --rm --network host --env-file <file> article-monitor-worker articles 1`.
 
+### Azure
+
+The Bicep of the Azure environment is in [deploy/azure/](deploy/azure/): `az bicep build --file deploy/azure/main.bicep` compiles and lints it. Creating, switching on and off and destroying the environment: [docs/azure.md](docs/azure.md).
+
 ## Architecture
 
 Clean Architecture: inner layers define contracts, outer layers implement them.
@@ -234,4 +238,5 @@ Existing modules and the core stay untouched, so their tests keep guarding what 
 | [docs/sources.md](docs/sources.md) | How to add a news source |
 | [docs/integrations.md](docs/integrations.md) | External services: what each one does, its configuration and secrets, and how it fails |
 | [docs/observability.md](docs/observability.md) | Logs: what they carry, where they go and how to search them |
+| [docs/azure.md](docs/azure.md) | The Azure environment: creating it from nothing, switching it on and off, destroying it |
 | [docs/test.md](docs/test.md) | Test strategy and what each suite protects |

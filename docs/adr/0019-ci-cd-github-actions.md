@@ -18,19 +18,22 @@ O banco só aceita conexões dos serviços da Azure, com identidade do Entra ID.
 - **GitHub Actions.**
   - **CI:** build e todos os testes, os de integração inclusive, em todo push e pull request.
   - **Deploy:** um workflow disparado à mão, porque o ambiente só fica ligado durante os testes. Ligar e desligar o ambiente também são workflows manuais.
-- **Imagens geradas pelo `dotnet publish -t:PublishContainer`**, sem Dockerfile, e publicadas no GHCR como públicas. Elas não levam segredo, e o código já é público.
+- **Imagens dos processos geradas pelo `dotnet publish -t:PublishContainer`**, sem Dockerfile, e publicadas no GHCR como públicas. Elas não levam segredo, e o código já é público.
 - **Login na Azure por OIDC:** uma credencial federada numa identidade do Entra ID, com permissão só no resource group do ambiente. Nenhum segredo da Azure fica guardado no GitHub.
-- **Ordem do deploy:**
-  1. aplicar o Bicep ([ADR 0018](0018-infraestrutura-como-codigo-bicep.md));
-  2. rodar as migrations: um bundle do EF Core (`dotnet ef migrations bundle`) executado num Container Apps Job, dentro do ambiente;
-  3. atualizar a API;
-  4. no worker e no bot, parar a revisão antiga e subir a nova.
+- **Migrations:** um bundle do EF Core (`dotnet ef migrations bundle`), numa imagem própria feita por um Dockerfile mínimo sobre a base chiseled, executado num Container Apps Job, dentro do ambiente.
+- **Ordem do deploy.** O Bicep define a imagem dos apps, então aplicá-lo já troca o código. Por isso a migration vem antes dele:
+  1. publicar as quatro imagens com a tag do commit;
+  2. trocar a imagem do job de migration pela nova e executá-lo;
+  3. parar o worker e o bot;
+  4. aplicar o Bicep com a nova tag ([ADR 0018](0018-infraestrutura-como-codigo-bicep.md)), o que atualiza os apps e põe o job de volta em sincronia com o código;
+  5. ligar o worker e o bot.
 
 ## Alternativas consideradas
 
 - **Azure DevOps (Azure Pipelines):** comum em empresas que usam Microsoft, e por isso também valeria como aprendizado. Mas o código está no GitHub, e seria uma segunda plataforma, com uma service connection a mais.
 - **Azure Container Registry:** integrado à Azure, mas o plano Basic cobra por mês mesmo com o ambiente parado. O GHCR é gratuito para imagens públicas.
 - **Migrations pelo runner do GitHub:** o firewall do banco teria de abrir para o IP do runner a cada deploy.
+- **Um comando `migrate` no worker, executado pelo job com a imagem do worker:** dispensaria o Dockerfile e a quarta imagem. Mas o deploy passaria a exigir código novo no worker, e o bundle deixa o código como está.
 - **Migrations ao iniciar a aplicação (`Database.Migrate()`):** o app precisaria de permissão de DDL, e os processos poderiam disputar a mesma migration. O deploy local já as separa.
 
 ## Consequências
