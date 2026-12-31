@@ -52,6 +52,7 @@ flowchart LR
 ## Antes do primeiro deploy
 
 - **Conta:** `az login`, com a assinatura certa como padrão (`az account show`).
+- **CLI:** a extensão do Container Apps, que os scripts usam: `az extension add --name containerapp --upgrade`.
 - **Providers** da assinatura, uma vez só. Uma assinatura só cria recursos dos serviços registrados nela; sem o registro, o deploy falha com `MissingSubscriptionRegistration`. Registrar não custa nada, e repetir não muda nada:
 
   ```bash
@@ -61,7 +62,7 @@ flowchart LR
 
 - **Discord:** uma application só para a Azure, com o próprio token, porque o ambiente roda junto com o local ([discord.md](discord.md#developer-portal)). Num servidor de testes à parte, os comandos dos dois bots não aparecem duplicados.
 - **Orçamento:** o [budget](#orçamento) da assinatura.
-- **Imagens:** as quatro imagens (`api`, `bot`, `worker` e `migrate`) publicadas com a mesma tag, pelo pipeline.
+- **Imagens:** o workflow *Images* (*Actions → Images → Run workflow*) publica as quatro (`api`, `bot`, `worker` e `migrate`) no GHCR, com o commit como tag. Um pacote novo do GHCR nasce privado, e o Container Apps baixa as imagens sem credencial: na primeira vez, cada um dos quatro vira público em *Package settings → Change visibility*.
 
 ## Variáveis
 
@@ -76,14 +77,15 @@ O [main.bicepparam](../deploy/azure/main.bicepparam) lê tudo o que identifica u
 | `DISCORD_GUILD_ID` | Id do servidor de testes do Discord |
 | `DEPLOY_APPS` | `false` só no primeiro deploy (abaixo). Sem ela, `true` |
 
-Os comandos abaixo também usam os nomes do resource group e do deployment stack, que não mudam entre os deploys:
+Os comandos e os scripts abaixo também usam os nomes do resource group e do deployment stack, que não mudam entre os deploys:
 
 ```bash
-RG=rg-article-monitor
-STACK=article-monitor
+export RG=rg-article-monitor STACK=article-monitor
 ```
 
 ## Deploy
+
+O deploy de um commit é o workflow *Deploy* ([Pipeline](#pipeline)). À mão, ele fica para criar o ambiente e para conferir uma mudança no Bicep antes do push.
 
 O Bicep é aplicado como deployment stack. Um recurso que sai do código é apagado no deploy seguinte.
 
@@ -146,21 +148,70 @@ Todas as etapas podem ser repetidas, menos uma: a 2 num ambiente que já tem os 
    ```
 
    O `sqlcmd` é o go-sqlcmd, que entra com o login do `az`. A regra de firewall não é do stack, então ela fica até ser apagada. Uma conexão aberta impede o banco de pausar e consome a cota gratuita.
-5. **Primeira migration:** `az containerapp job start -g "$RG" -n article-monitor-migrate`. O andamento aparece em `az containerapp job execution list -g "$RG" -n article-monitor-migrate -o table`.
+5. **Primeira migration:** `deploy/azure/migrate.sh "$IMAGE_REPOSITORY_PREFIX/article-monitor-migrate:$IMAGE_TAG"`. O script executa o job, espera o fim e falha se a migration falhar. A saída do bundle fica na tabela `ContainerAppConsoleLogs_CL` do Log Analytics.
 6. **Usuários de novo:** o script é idempotente, e o `ALTER` do worker em `Articles` só pode ser concedido depois que a tabela existe.
 7. **Apps:** o [deploy](#deploy) sem `DEPLOY_APPS`.
+8. **Pipeline:** a identidade e o environment do GitHub ([Pipeline](#pipeline)). Daí em diante, os deploys são pelo workflow.
+
+## Pipeline
+
+| Workflow | Quando | O quê |
+| --- | --- | --- |
+| [CI](../.github/workflows/ci.yml) | Todo push e pull request | Build e as suítes de teste, as de integração inclusive |
+| [Images](../.github/workflows/images.yml) | À mão, e chamado pelo Deploy | As quatro imagens do commit no GHCR |
+| [Deploy](../.github/workflows/deploy.yml) | À mão | Imagens, migration, worker e bot parados, Bicep, os três apps ligados ([ADR 0019](adr/0019-ci-cd-github-actions.md)). Uma falha depois de parar os apps os liga de novo, na versão anterior |
+| [Environment](../.github/workflows/environment.yml) | À mão, e todo dia às 03:00 de Brasília | [Liga ou desliga](#ligar-e-desligar) os três apps. O agendamento só desliga |
+
+O Deploy e o Environment nunca rodam ao mesmo tempo: o segundo espera o primeiro acabar.
+
+O desligamento noturno limita um ambiente esquecido ligado a um dia de custo, porque o budget só avisa. Antes de a identidade existir, ou com o ambiente destruído, ele termina sem fazer nada. Num repositório público, o GitHub desativa um agendamento depois de 60 dias sem atividade no repositório e avisa por e-mail; ele volta em *Actions → Environment → Enable workflow*.
+
+**Identidade.** Os workflows entram na Azure por OIDC, com uma managed identity que confia nos tokens do environment `azure` deste repositório. Nenhuma senha da Azure fica no GitHub. A identidade fica no resource group, mas fora do stack, para não ser apagada por ele. Ela pode tudo no resource group, menos dar acesso: só pode atribuir as duas roles do Key Vault que o Bicep atribui.
+
+```bash
+REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
+az identity create -g "$RG" -n id-article-monitor-github -o none
+az identity federated-credential create -g "$RG" --identity-name id-article-monitor-github -n github-azure \
+  --issuer https://token.actions.githubusercontent.com --subject "repo:$REPO:environment:azure" \
+  --audiences api://AzureADTokenExchange -o none
+PRINCIPAL=$(az identity show -g "$RG" -n id-article-monitor-github --query principalId -o tsv)
+SCOPE=$(az group show -n "$RG" --query id -o tsv)
+az role assignment create --assignee-object-id "$PRINCIPAL" --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope "$SCOPE" -o none
+# Key Vault Secrets User e Key Vault Secrets Officer, os ids do key-vault.bicep.
+ROLES='4633458b-17de-408a-b874-0445c86b69e6, b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
+az role assignment create --assignee-object-id "$PRINCIPAL" --assignee-principal-type ServicePrincipal \
+  --role "Role Based Access Control Administrator" --scope "$SCOPE" -o none --condition-version 2.0 --condition \
+  "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES}))"
+```
+
+**Environment `azure` do GitHub.** Guarda os valores dos workflows e só aceita deploy da `main`. Todos são secrets, mesmo os que não são segredo: os logs de um repositório público são públicos, e o GitHub só mascara secrets.
+
+```bash
+gh api -X PUT "repos/$REPO/environments/azure" -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true' > /dev/null
+gh api -X POST "repos/$REPO/environments/azure/deployment-branch-policies" -f name=main > /dev/null
+gh secret set AZURE_CLIENT_ID --env azure \
+  --body "$(az identity show -g "$RG" -n id-article-monitor-github --query clientId -o tsv)"
+gh secret set AZURE_TENANT_ID --env azure --body "$(az account show --query tenantId -o tsv)"
+gh secret set AZURE_SUBSCRIPTION_ID --env azure --body "$(az account show --query id -o tsv)"
+gh secret set AZURE_OPERATOR_OBJECT_ID --env azure --body "$AZURE_OPERATOR_OBJECT_ID"
+gh secret set AZURE_OPERATOR_LOGIN --env azure --body "$AZURE_OPERATOR_LOGIN"
+gh secret set DISCORD_GUILD_ID --env azure --body "$DISCORD_GUILD_ID"
+```
 
 ## Ligar e desligar
 
-Fora das sessões de teste, os três apps ficam parados. Um app parado não tem réplica e não é cobrado, e o banco pausa sozinho 15 minutos depois da última conexão. A CLI não tem um comando para parar um container app, então a chamada vai direto à API:
+Fora das sessões de teste, os três apps ficam parados. Um app parado não tem réplica e não é cobrado, e o banco pausa sozinho 15 minutos depois da última conexão.
+
+Pelo workflow *Environment*, ou à mão:
 
 ```bash
-for app in article-monitor-worker article-monitor-bot article-monitor-api; do
-  az rest --method post --url "$(az containerapp show -g "$RG" -n "$app" --query id -o tsv)/stop?api-version=2026-07-01"
-done
+deploy/azure/apps.sh stop       # bot, worker e API, nessa ordem
+deploy/azure/apps.sh start      # API, worker e bot
 ```
 
-Para ligar, a mesma chamada com `start`. Ao subir, o worker recupera a coleta perdida ([ADR 0003](adr/0003-agenda-global-com-recuperacao.md)). Os feeds de alto volume podem ter descartado itens enquanto o ambiente estava parado.
+O script espera cada app chegar ao estado pedido e pula o que já está nele. A CLI não tem um comando para parar um container app, então ele chama a API direto. Ao subir, o worker recupera a coleta perdida ([ADR 0003](adr/0003-agenda-global-com-recuperacao.md)). Os feeds de alto volume podem ter descartado itens enquanto o ambiente estava parado.
 
 ## Destruir
 
@@ -168,5 +219,7 @@ Para ligar, a mesma chamada com `start`. Ao subir, o worker recupera a coleta pe
 az stack group delete -n "$STACK" -g "$RG" --action-on-unmanage deleteAll --yes
 az keyvault purge --name "$VAULT"
 ```
+
+A identidade do pipeline e o resource group não são do stack e ficam. Um `az group delete -n "$RG"` apaga os dois, e um ambiente novo precisa da [identidade](#pipeline) de novo.
 
 O Key Vault apagado fica em exclusão reversível por 7 dias. Recriar o ambiente no mesmo resource group, que gera o mesmo nome de cofre, exige o `purge` antes, ou recuperar o cofre e os segredos com `az keyvault recover`.

@@ -1,0 +1,71 @@
+# Starts or stops the three apps of the Azure environment, between test sessions (docs/azure.md). A stopped app has
+# no replica and costs nothing. Every night it also stops them, so an environment left on costs one day at most: the
+# budget only warns.
+name: Environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start or stop the apps
+        type: choice
+        options: [start, stop]
+        required: true
+  schedule:
+    # 03:00 in São Paulo, which has no daylight saving time.
+    - cron: "0 6 * * *"
+
+permissions: {}
+
+# Shared with the deploy, which stops and starts the apps itself.
+concurrency:
+  group: azure
+  cancel-in-progress: false
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RG: rg-article-monitor
+      # The schedule carries no input: it always stops.
+      ACTION: ${{ inputs.action || 'stop' }}
+      NIGHTLY: ${{ github.event_name == 'schedule' }}
+    steps:
+      # The nightly stop has nothing to do before the pipeline has its identity (docs/azure.md, "Pipeline"), and
+      # succeeds then, instead of failing every night. A manual run goes on and fails at the login.
+      - name: Check the pipeline's identity
+        id: identity
+        env:
+          CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+        run: |
+          if [[ -z "$CLIENT_ID" && "$NIGHTLY" == true ]]; then
+            echo "The environment azure has no AZURE_CLIENT_ID: nothing to stop."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.identity.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        if: steps.identity.outputs.skip != 'true'
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Install the Container Apps extension
+        if: steps.identity.outputs.skip != 'true'
+        run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      # A destroyed environment keeps the resource group and the identity, but has no apps to stop.
+      - name: Switch the apps
+        if: steps.identity.outputs.skip != 'true'
+        run: |
+          if [[ "$NIGHTLY" == true && "$(az containerapp list -g "$RG" --query 'length(@)' -o tsv)" == 0 ]]; then
+            echo "The environment has no apps: nothing to stop."
+            exit 0
+          fi
+          deploy/azure/apps.sh "$ACTION"

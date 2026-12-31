@@ -1,0 +1,68 @@
+# Deploys a commit to the Azure environment, in the order of ADR 0019: images, migration, worker and bot stopped,
+# Bicep, apps started. Manual, because the environment only runs during test sessions; it ends with the three apps
+# running. The environment must exist first (docs/azure.md, "Criar do zero").
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Shared with the environment workflow: a start or stop never runs in the middle of a deploy.
+concurrency:
+  group: azure
+  cancel-in-progress: false
+
+jobs:
+  images:
+    uses: ./.github/workflows/images.yml
+    permissions:
+      contents: read
+      packages: write
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RG: rg-article-monitor
+      STACK: article-monitor
+      # Read by main.bicepparam. The personal values are secrets of the environment, so the public logs mask them.
+      AZURE_OPERATOR_OBJECT_ID: ${{ secrets.AZURE_OPERATOR_OBJECT_ID }}
+      AZURE_OPERATOR_LOGIN: ${{ secrets.AZURE_OPERATOR_LOGIN }}
+      DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Install the Container Apps extension
+        run: az extension add --name containerapp --upgrade --yes --only-show-errors
+      - name: Set the image prefix
+        run: echo "IMAGE_REPOSITORY_PREFIX=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - name: Run the migrations
+        run: deploy/azure/migrate.sh "$IMAGE_REPOSITORY_PREFIX/article-monitor-migrate:$IMAGE_TAG"
+      - name: Stop the worker and the bot
+        id: stop
+        run: deploy/azure/apps.sh stop article-monitor-bot article-monitor-worker
+      # -o none: the deployment's output carries its parameters, and the logs of a public repository are public.
+      - name: Apply the Bicep
+        run: |
+          az stack group create -n "$STACK" -g "$RG" --template-file deploy/azure/main.bicep \
+            --parameters deploy/azure/main.bicepparam --action-on-unmanage deleteAll --deny-settings-mode none \
+            --yes -o none
+      - name: Start the apps
+        run: deploy/azure/apps.sh start
+      # A Bicep that fails leaves the previous revisions in place: they come back, as in the local deploy.
+      - name: Start the apps again after a failure
+        if: failure() && steps.stop.outcome == 'success'
+        run: deploy/azure/apps.sh start

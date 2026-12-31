@@ -178,9 +178,22 @@ done
 
 The images carry no configuration of their own: they run in `Production`, and the connection string, the keys and the endpoints come from environment variables, as in the systemd services. The API listens on port 8080 (`ASPNETCORE_HTTP_PORTS`). The worker's commands run the same way, e.g. `docker run --rm --network host --env-file <file> article-monitor-worker articles 1`.
 
+### Migrations image
+
+The EF Core migrations bundle, for the Azure migration job, is the one image with a [Dockerfile](deploy/migrate/Dockerfile): the SDK only containerizes projects. The bundle is built first and is the build context:
+
+```bash
+dotnet restore src/ArticleMonitor.Worker --runtime linux-x64
+dotnet ef migrations bundle --project src/ArticleMonitor.Infrastructure --startup-project src/ArticleMonitor.Worker \
+  --configuration Release --runtime linux-x64 --output artifacts/migrate/efbundle --force
+docker build --file deploy/migrate/Dockerfile --tag article-monitor-migrate artifacts/migrate
+```
+
+It applies the pending migrations to the database in `ConnectionStrings__ArticleMonitor` and exits; on an up-to-date database it changes nothing.
+
 ### Azure
 
-The Bicep of the Azure environment is in [deploy/azure/](deploy/azure/): `az bicep build --file deploy/azure/main.bicep` compiles and lints it. Creating, switching on and off and destroying the environment: [docs/azure.md](docs/azure.md).
+The Bicep of the Azure environment is in [deploy/azure/](deploy/azure/): `az bicep build --file deploy/azure/main.bicep` compiles and lints it. The workflows in [.github/workflows/](.github/workflows/) run the tests, publish the images and deploy. Creating, switching on and off and destroying the environment: [docs/azure.md](docs/azure.md).
 
 ## Architecture
 

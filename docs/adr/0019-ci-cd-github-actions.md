@@ -19,14 +19,14 @@ O banco só aceita conexões dos serviços da Azure, com identidade do Entra ID.
   - **CI:** build e todos os testes, os de integração inclusive, em todo push e pull request.
   - **Deploy:** um workflow disparado à mão, porque o ambiente só fica ligado durante os testes. Ligar e desligar o ambiente também são workflows manuais.
 - **Imagens dos processos geradas pelo `dotnet publish -t:PublishContainer`**, sem Dockerfile, e publicadas no GHCR como públicas. Elas não levam segredo, e o código já é público.
-- **Login na Azure por OIDC:** uma credencial federada numa identidade do Entra ID, com permissão só no resource group do ambiente. Nenhum segredo da Azure fica guardado no GitHub.
+- **Login na Azure por OIDC:** uma credencial federada numa identidade do Entra ID, com permissão só no resource group do ambiente e, para dar acesso, só às roles do Key Vault que o Bicep atribui. Nenhum segredo da Azure fica guardado no GitHub.
 - **Migrations:** um bundle do EF Core (`dotnet ef migrations bundle`), numa imagem própria feita por um Dockerfile mínimo sobre a base chiseled, executado num Container Apps Job, dentro do ambiente.
 - **Ordem do deploy.** O Bicep define a imagem dos apps, então aplicá-lo já troca o código. Por isso a migration vem antes dele:
   1. publicar as quatro imagens com a tag do commit;
   2. trocar a imagem do job de migration pela nova e executá-lo;
   3. parar o worker e o bot;
   4. aplicar o Bicep com a nova tag ([ADR 0018](0018-infraestrutura-como-codigo-bicep.md)), o que atualiza os apps e põe o job de volta em sincronia com o código;
-  5. ligar o worker e o bot.
+  5. ligar os três apps, o que também liga um ambiente que estava desligado.
 
 ## Alternativas consideradas
 
@@ -42,5 +42,6 @@ O banco só aceita conexões dos serviços da Azure, com identidade do Entra ID.
 - **O bundle é gerado no build do deploy,** do mesmo commit das imagens, então banco e código não se desencontram.
 - **Atualizar o worker e o bot tem um intervalo fora do ar** entre parar a revisão antiga e subir a nova, como no deploy local. Nesse intervalo o bot não responde, e a agenda do worker recupera uma coleta perdida ao subir.
 - **Uma migration que falha interrompe o deploy antes de qualquer processo mudar.** A versão anterior segue rodando.
+- **Um Bicep que falha deixa as revisões anteriores,** e o deploy religa o worker e o bot nelas.
 - **Os testes de integração rodam no runner com Testcontainers,** contra o SQL Server 2025, não contra o Azure SQL ([ADR 0017](0017-ambiente-azure-container-apps.md#consequências)).
 - **As imagens são públicas,** então qualquer pessoa pode baixá-las. Isso só é aceitável enquanto o repositório for público e nenhum segredo entrar na imagem.
