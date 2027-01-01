@@ -49,8 +49,10 @@ jobs:
       - name: Publish the migrations image
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/article-monitor-migrate:$GITHUB_SHA"
-          # The source label links the package to the repository, as the SDK does for the other three.
-          docker build --file deploy/migrate/Dockerfile --tag "$image" \
+          # The source label links the package to the repository, as the SDK does for the other three. Only in a single
+          # manifest: the provenance attestation turns the push into an index, whose label the GHCR does not see, and
+          # the GITHUB_TOKEN cannot create a package that is not linked to the repository.
+          docker build --provenance=false --file deploy/migrate/Dockerfile --tag "$image" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" artifacts/migrate
           docker push "$image"
