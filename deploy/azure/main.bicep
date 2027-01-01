@@ -63,10 +63,10 @@ module keyVault 'modules/key-vault.bicep' = {
   params: {
     location: location
     name: 'kv-am-${suffix}'
-    readerPrincipalIds: [
-      apiIdentity.properties.principalId
-      botIdentity.properties.principalId
-      workerIdentity.properties.principalId
+    readers: [
+      { id: apiIdentity.id, principalId: apiIdentity.properties.principalId }
+      { id: botIdentity.id, principalId: botIdentity.properties.principalId }
+      { id: workerIdentity.id, principalId: workerIdentity.properties.principalId }
     ]
     operatorObjectId: operatorObjectId
   }

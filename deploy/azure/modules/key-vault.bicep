@@ -4,8 +4,8 @@
 param location string
 param name string
 
-@description('Principal ids that read the secrets: the identities of the processes.')
-param readerPrincipalIds array
+@description('Identities that read the secrets: those of the processes.')
+param readers { id: string, principalId: string }[]
 
 @description('Entra object id of the operator, who writes the secrets.')
 param operatorObjectId string
@@ -31,13 +31,15 @@ resource vault 'Microsoft.KeyVault/vaults@2026-05-15' = {
   }
 }
 
-resource readers 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
-  for principalId in readerPrincipalIds: {
-    name: guid(vault.id, principalId, secretsUserRoleId)
+// Named by the identity's resource id, known before the deploy: the principal id only exists once the identity
+// does, and a name built from it leaves these assignments out of every what-if.
+resource readerAssignments 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for reader in readers: {
+    name: guid(vault.id, reader.id, secretsUserRoleId)
     scope: vault
     properties: {
       roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', secretsUserRoleId)
-      principalId: principalId
+      principalId: reader.principalId
       principalType: 'ServicePrincipal'
     }
   }
