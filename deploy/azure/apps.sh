@@ -41,9 +41,9 @@ usage() {
 switch_app() {
   local action="$1" app="$2" id expected
   id="$(az containerapp show -g "$RG" -n "$app" --query id -o tsv)"
-  expected="$([[ "$action" == start ]] && echo Running || echo Stopped)"
-  if [[ "$(running_status "$id")" == "$expected" ]]; then
-    echo "$app: already $expected"
+  expected="$([[ "$action" == start ]] && echo Running || echo Stopped)/Succeeded"
+  if [[ "$(app_state "$id")" == "$expected" ]]; then
+    echo "$app: already ${expected%/*}"
     return
   fi
   az rest --method post --url "$id/$action?api-version=$API_VERSION" -o none
@@ -51,21 +51,29 @@ switch_app() {
   echo "$app: $action"
 }
 
+# The running status changes before the operation ends, and the app refuses any change until it does: waiting for
+# both lets the next step (the Bicep, in the deploy) change the app.
 wait_for() {
-  local id="$1" expected="$2" status deadline=$((SECONDS + TIMEOUT_SECONDS))
+  local id="$1" expected="$2" state deadline=$((SECONDS + TIMEOUT_SECONDS))
   while true; do
-    status="$(running_status "$id")"
-    [[ "$status" == "$expected" ]] && return
+    state="$(app_state "$id")"
+    [[ "$state" == "$expected" ]] && return
+    if [[ "$state" == */Failed ]]; then
+      echo >&2 "${id##*/}: the operation failed ($state)."
+      exit 1
+    fi
     if ((SECONDS >= deadline)); then
-      echo >&2 "${id##*/} is still $status after ${TIMEOUT_SECONDS}s, not $expected."
+      echo >&2 "${id##*/} is still $state after ${TIMEOUT_SECONDS}s, not $expected."
       exit 1
     fi
     sleep "$POLL_SECONDS"
   done
 }
 
-running_status() {
-  az rest --method get --url "$1?api-version=$API_VERSION" --query properties.runningStatus -o tsv
+# <running status>/<provisioning state>, e.g. Stopped/Succeeded.
+app_state() {
+  az rest --method get --url "$1?api-version=$API_VERSION" \
+    --query "join('/', [properties.runningStatus, properties.provisioningState])" -o tsv
 }
 
 main "$@"
