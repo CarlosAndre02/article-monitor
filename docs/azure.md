@@ -167,11 +167,11 @@ Todas as etapas podem ser repetidas, menos uma: a 2 num ambiente que já tem os 
 | [CI](../.github/workflows/ci.yml) | Todo push e pull request | Build e as suítes de teste, as de integração inclusive |
 | [Images](../.github/workflows/images.yml) | À mão, e chamado pelo Deploy | As quatro imagens do commit no GHCR |
 | [Deploy](../.github/workflows/deploy.yml) | À mão | Imagens, migration, worker e bot parados, Bicep, os três apps ligados ([ADR 0019](adr/0019-ci-cd-github-actions.md)). Uma falha depois de parar os apps os liga de novo, na versão anterior |
-| [Environment](../.github/workflows/environment.yml) | À mão, e todo dia às 03:00 de Brasília | [Liga ou desliga](#ligar-e-desligar) os três apps. O agendamento só desliga |
+| [Environment](../.github/workflows/environment.yml) | À mão, e todo dia às 03:17 de Brasília | [Liga ou desliga](#ligar-e-desligar) os três apps. O agendamento só desliga |
 
 O Deploy e o Environment nunca rodam ao mesmo tempo: o segundo espera o primeiro acabar.
 
-O desligamento noturno limita um ambiente esquecido ligado a um dia de custo, porque o budget só avisa. Antes de a identidade existir, ou com o ambiente destruído, ele termina sem fazer nada. Num repositório público, o GitHub desativa um agendamento depois de 60 dias sem atividade no repositório e avisa por e-mail; ele volta em *Actions → Environment → Enable workflow*.
+O desligamento noturno limita um ambiente esquecido ligado a um dia de custo, porque o budget só avisa. Antes de a identidade existir, ou com o ambiente destruído, ele termina sem fazer nada. O GitHub pode começar um agendamento com horas de atraso; se começar depois das 08:00 de Brasília, ele também termina sem fazer nada, para não derrubar uma sessão de testes. Num repositório público, o GitHub desativa um agendamento depois de 60 dias sem atividade no repositório e avisa por e-mail; ele volta em *Actions → Environment → Enable workflow*.
 
 **Identidade.** Os workflows entram na Azure por OIDC, com uma managed identity que confia nos tokens do environment `azure` deste repositório. O subject do token pode vir no formato imutável, com os ids numéricos do dono e do repositório (`repo:<dono>@<id>/<repo>@<id>`), para que um repositório recriado com o mesmo nome não herde a confiança. Por isso o prefixo vem da API do GitHub, e não do nome. Nenhuma senha da Azure fica no GitHub. A identidade fica no resource group, mas fora do stack, para não ser apagada por ele. Ela pode tudo no resource group, menos dar acesso: só pode atribuir as duas roles do Key Vault que o Bicep atribui.
 
