@@ -12,7 +12,7 @@ Seção `Retention` do worker; `RetentionOptions` (Application) e `RetentionPoli
 
 | Chave | Padrão | O que é |
 | --- | --- | --- |
-| `Window` | 14 dias | Até aqui, todo artigo fica com o texto e o embedding. É também o limite da [coleta](coleta.md#regra-de-parada-da-descoberta): nada publicado antes dela é coletado |
+| `Window` | 7 dias | Até aqui, todo artigo fica com o texto e o embedding. É também o limite da [coleta](coleta.md#regra-de-parada-da-descoberta): nada publicado antes dela é coletado |
 | `RelevantGrace` | 7 dias | Quanto um artigo relevante fica com o texto depois da janela |
 | `MetadataGrace` | 7 dias | Quanto um artigo expirado ainda fica no banco |
 | `MinRelevance` | 0,60 | A relevância, em alguma palavra, a partir da qual o artigo é relevante |
@@ -21,9 +21,9 @@ As folgas se somam à janela. Os três cortes, contados para trás a partir de a
 
 | Corte | Valor padrão | O que acontece antes dele |
 | --- | --- | --- |
-| `ContentCutoff` | 14 dias | O artigo não relevante expira |
-| `RelevantContentCutoff` | 21 dias | O artigo relevante expira |
-| `DeletionCutoff` | 28 dias | O artigo expirado é apagado |
+| `ContentCutoff` | 7 dias | O artigo não relevante expira |
+| `RelevantContentCutoff` | 14 dias | O artigo relevante expira |
+| `DeletionCutoff` | 21 dias | O artigo expirado é apagado |
 
 ## 1. Quais artigos são julgados
 

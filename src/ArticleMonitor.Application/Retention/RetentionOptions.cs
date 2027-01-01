@@ -12,7 +12,7 @@ public sealed class RetentionOptions
     /// published before it is collected.
     /// </summary>
     [Range(typeof(TimeSpan), "1.00:00:00", "365.00:00:00")]
-    public TimeSpan Window { get; set; } = TimeSpan.FromDays(14);
+    public TimeSpan Window { get; set; } = TimeSpan.FromDays(7);
 
     /// <summary>
     /// A relevant article keeps its text and embedding this much longer, so a rescoring still reaches it.

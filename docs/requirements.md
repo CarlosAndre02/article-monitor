@@ -106,7 +106,7 @@ O banco ocupa no máximo 1 GB. O bot existe para os artigos do momento, e o hist
 
 | Idade | Artigo relevante para nenhuma palavra | Artigo relevante (relevância a partir do limiar em alguma palavra) |
 | --- | --- | --- |
-| Até a janela (14 dias) | Texto, embedding e metadados | Texto, embedding e metadados |
+| Até a janela (7 dias) | Texto, embedding e metadados | Texto, embedding e metadados |
 | Até a folga dos relevantes (+7 dias) | Só metadados e scores | Texto, embedding e metadados |
 | Até a folga dos metadados (+7 dias) | Só metadados e scores | Só metadados e scores |
 | Depois | Apagado | Apagado |
