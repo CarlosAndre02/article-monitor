@@ -1,10 +1,9 @@
 // Settings every container of the environment shares.
 
-// The managed agent's OTLP endpoint is injected by the environment; the agent only speaks gRPC (ADR 0017).
+// No OTEL_* variable: the environment injects the managed agent's endpoint, protocol (gRPC) and resource attributes,
+// but not into a container that defines OTEL_* variables of its own, whose logs then never leave it (ADR 0017).
 @export()
 var commonEnv = [
-  { name: 'OTEL_EXPORTER_OTLP_PROTOCOL', value: 'grpc' }
-  { name: 'OTEL_RESOURCE_ATTRIBUTES', value: 'deployment.environment.name=azure' }
   // The same logs already go to Application Insights over OTLP; the console keeps only what matters when a
   // container fails before the exporter is up.
   { name: 'Logging__Console__LogLevel__Default', value: 'Warning' }

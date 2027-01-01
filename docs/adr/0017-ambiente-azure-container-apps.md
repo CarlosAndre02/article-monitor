@@ -49,5 +49,5 @@ Ligado só durante as sessões de teste, o banco cabe na cota, e os contêineres
 - **O verificador externo de worker parado ([R9](../requirements.md#r9-operação)) não se aplica:** parar o ambiente é o normal.
 - **Um deploy cria uma revisão nova antes de desativar a antiga.** No worker e no bot, que não podem ter duas instâncias, o deploy para a antiga antes de subir a nova ([ADR 0019](0019-ci-cd-github-actions.md)).
 - **Na Azure, o que as métricas da aplicação mostravam vem das métricas da plataforma:** CPU e memória por réplica, do Container Apps, e espaço usado, do Azure SQL. Ficam sem equivalente as chamadas HTTP por host, os eventos do Polly e o GC, que seguem visíveis no Seq local.
-- **O agente gerenciado só aceita OTLP por gRPC,** então o `OTEL_EXPORTER_OTLP_PROTOCOL` da Azure é `grpc`, e não o `http/protobuf` do Seq. O agente ainda está em preview.
+- **O ambiente injeta o endpoint do agente, o protocolo (gRPC, o único que ele aceita) e os atributos do app,** mas não num contêiner que define variáveis `OTEL_*` próprias: os logs desse contêiner nunca saem dele. Por isso os apps da Azure não definem nenhuma. O agente ainda está em preview.
 - **Um orçamento com alerta no Cost Management** é o aviso de que o ambiente ficou ligado além do previsto.
