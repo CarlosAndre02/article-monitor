@@ -36,6 +36,10 @@ jobs:
               -p:ContainerImageTag="$GITHUB_SHA"
           done
       - name: Build the migrations bundle
+        # The build creates the DbContext through the worker's configuration, which requires a connection string, but
+        # never connects and keeps none: the bundle reads the job's at run time.
+        env:
+          ConnectionStrings__ArticleMonitor: Server=design-time-placeholder
         run: |
           dotnet tool restore
           dotnet restore src/ArticleMonitor.Worker --runtime linux-x64
