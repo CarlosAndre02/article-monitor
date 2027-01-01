@@ -173,13 +173,15 @@ O Deploy e o Environment nunca rodam ao mesmo tempo: o segundo espera o primeiro
 
 O desligamento noturno limita um ambiente esquecido ligado a um dia de custo, porque o budget só avisa. Antes de a identidade existir, ou com o ambiente destruído, ele termina sem fazer nada. Num repositório público, o GitHub desativa um agendamento depois de 60 dias sem atividade no repositório e avisa por e-mail; ele volta em *Actions → Environment → Enable workflow*.
 
-**Identidade.** Os workflows entram na Azure por OIDC, com uma managed identity que confia nos tokens do environment `azure` deste repositório. Nenhuma senha da Azure fica no GitHub. A identidade fica no resource group, mas fora do stack, para não ser apagada por ele. Ela pode tudo no resource group, menos dar acesso: só pode atribuir as duas roles do Key Vault que o Bicep atribui.
+**Identidade.** Os workflows entram na Azure por OIDC, com uma managed identity que confia nos tokens do environment `azure` deste repositório. O subject do token pode vir no formato imutável, com os ids numéricos do dono e do repositório (`repo:<dono>@<id>/<repo>@<id>`), para que um repositório recriado com o mesmo nome não herde a confiança. Por isso o prefixo vem da API do GitHub, e não do nome. Nenhuma senha da Azure fica no GitHub. A identidade fica no resource group, mas fora do stack, para não ser apagada por ele. Ela pode tudo no resource group, menos dar acesso: só pode atribuir as duas roles do Key Vault que o Bicep atribui.
 
 ```bash
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
+SUBJECT="$(gh api "repos/${REPO}/actions/oidc/customization/sub" -q .sub_claim_prefix):environment:azure"
+echo "$SUBJECT"    # repo:<dono>[@<id>]/<repo>[@<id>]:environment:azure
 az identity create -g "$RG" -n id-article-monitor-github -o none
 az identity federated-credential create -g "$RG" --identity-name id-article-monitor-github -n github-azure \
-  --issuer https://token.actions.githubusercontent.com --subject "repo:$REPO:environment:azure" \
+  --issuer https://token.actions.githubusercontent.com --subject "$SUBJECT" \
   --audiences api://AzureADTokenExchange -o none
 PRINCIPAL=$(az identity show -g "$RG" -n id-article-monitor-github --query principalId -o tsv)
 SCOPE=$(az group show -n "$RG" --query id -o tsv)
