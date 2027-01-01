@@ -118,7 +118,14 @@ Os apps leem os segredos do Key Vault já na criação, e o banco só conhece as
 
 Todas as etapas podem ser repetidas, menos uma: a 2 num ambiente que já tem os apps os apaga, porque o stack apaga o que sai do código. Repetir a 3 cria uma versão nova do segredo; os apps só a leem ao reiniciar. Repetir a 5 roda só as migrations pendentes.
 
-1. **Resource group**, na região escolhida: `az group create -n "$RG" -l <região>`.
+1. **Resource group**, numa região que aceite servidores SQL novos. O Azure SQL restringe regiões por assinatura, e o deploy só descobre a restrição no meio, com `RegionDoesNotAllowProvisioning`. Para conferir antes:
+
+   ```bash
+   az rest --method get --query "{status:status, reason:reason}" --url \
+     "https://management.azure.com/subscriptions/$(az account show --query id -o tsv)/providers/Microsoft.Sql/locations/<região>/capabilities?api-version=2023-08-01"
+   ```
+
+   `Available` aceita. `Visible`, com um `reason`, recusa. Depois: `az group create -n "$RG" -l <região>`.
 2. **Infraestrutura sem os apps:** o [deploy](#deploy) com `DEPLOY_APPS=false`. Cria as identidades, o Key Vault, o banco, o ambiente e o job de migration.
 3. **Segredos no Key Vault**, cujo nome sai do deploy:
 
@@ -221,5 +228,7 @@ az keyvault purge --name "$VAULT"
 ```
 
 A identidade do pipeline e o resource group não são do stack e ficam. Um `az group delete -n "$RG"` apaga os dois, e um ambiente novo precisa da [identidade](#pipeline) de novo.
+
+O Log Analytics apagado também fica em exclusão reversível, por 14 dias. Recriado no mesmo resource group e na mesma região, ele é recuperado; em outra região, o nome fica bloqueado. Para mudar de região, apague-o de vez antes do stack: `az monitor log-analytics workspace delete -g "$RG" -n log-article-monitor --force true --yes`.
 
 O Key Vault apagado fica em exclusão reversível por 7 dias. Recriar o ambiente no mesmo resource group, que gera o mesmo nome de cofre, exige o `purge` antes, ou recuperar o cofre e os segredos com `az keyvault recover`.
